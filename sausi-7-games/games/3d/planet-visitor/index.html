@@ -1,78 +1,1087 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <title>Jet Fighter - Portrait</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
-    <style>
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background: #000;
-            height: 100vh;
-            width: 100vw;
-        }
-
-        #game-container {
-            width: 100vw;
-            height: 100vh;
-
-        }
-
-        canvas {
-            display: block;
-            margin: 0 auto;
-
-        }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Planet Visitor: Gravity Hopper</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #04060e;
+      color: #eaf2ff;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: rgba(10, 16, 34, 0.72);
+      border: 1px solid rgba(120, 180, 255, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .pill .label {
+      color: #88a6d4;
+      font-weight: 500;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .pill .val {
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.combo {
+      border-color: rgba(255, 210, 90, 0.45);
+      color: #ffd86b;
+    }
+    .btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(16, 26, 54, 0.82);
+      border: 1px solid rgba(130, 190, 255, 0.35);
+      color: #eaf2ff;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      background: rgba(30, 48, 94, 0.92);
+      border-color: rgba(160, 210, 255, 0.7);
+    }
+    .btn:active {
+      transform: scale(0.95);
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(8, 14, 32, 0.65), rgba(3, 5, 12, 0.88));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 20;
+      padding: 20px;
+      transition: opacity 0.25s ease;
+    }
+    #overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: rgba(12, 19, 40, 0.92);
+      border: 1px solid rgba(120, 185, 255, 0.3);
+      border-radius: 20px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(80, 160, 255, 0.12);
+    }
+    .card h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #ffffff 0%, #8fd3ff 55%, #ffd86b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .card .subtitle {
+      font-size: 13px;
+      color: #8ea8d2;
+      margin-bottom: 18px;
+    }
+    .card p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #c8d8f0;
+      margin-bottom: 18px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+    .ctrl-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #b7cae8;
+    }
+    .ctrl-item strong {
+      display: block;
+      color: #ffffff;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .primary-btn:hover {
+      filter: brightness(1.1);
+    }
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+    #hint-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 16, 34, 0.68);
+      border: 1px solid rgba(120, 180, 255, 0.2);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: #9eb8e0;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+  </style>
 </head>
-
 <body>
-    <div id="game-container">
-        <div id="game"></div>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="hud-group">
+      <div class="pill"><span class="label">Sector</span><span class="val" id="hud-sector">1</span></div>
+      <div class="pill"><span class="label">Score</span><span class="val" id="hud-score">0</span></div>
+      <div class="pill combo" id="hud-combo-pill" style="display:none;"><span class="label">Combo</span><span class="val" id="hud-combo">x1</span></div>
+      <div class="pill"><span class="label">Shards</span><span class="val" id="hud-shards">0/0</span></div>
     </div>
-    <script>
-      function loadFont(name, url) {
-          var newFont = new FontFace(name, `url(${url})`);
-          newFont.load().then(function(loaded) {
-              document.fonts.add(loaded);
-          }).catch(function(error) {
-              return error;
-          });
+    <div class="hud-group">
+      <button class="btn" id="btn-reset" title="Restart Sector (R)">↻ Reset</button>
+      <button class="btn" id="btn-mute" title="Toggle Sound (M)">🔊 Sound</button>
+    </div>
+  </div>
+
+  <div id="hint-bar">Hold <b>Space / Click / Touch</b> to charge &amp; launch • <b>A/D</b> or <b>←/→</b> air thrusters</div>
+
+  <div id="overlay">
+    <div class="card">
+      <h1 id="ov-title">Planet Visitor</h1>
+      <div class="subtitle" id="ov-sub">GRAVITY HOPPER</div>
+      <p id="ov-desc">
+        Hop from planet to planet across deep space. Use each planet's gravity well to slingshot around moons, collect Starlight Shards, and land on the glowing Warp Beacon.
+      </p>
+      <div class="controls-grid">
+        <div class="ctrl-item"><strong>Launch</strong>Hold Space / Click / Tap to charge, release to hop</div>
+        <div class="ctrl-item"><strong>Aim &amp; Steer</strong>Move pointer to aim; A/D or ←/→ for air thrusters</div>
+      </div>
+      <button class="primary-btn" id="ov-btn">Launch Into Orbit</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      // HUD elements
+      const hudSector = document.getElementById('hud-sector');
+      const hudScore = document.getElementById('hud-score');
+      const hudComboPill = document.getElementById('hud-combo-pill');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudShards = document.getElementById('hud-shards');
+      const btnReset = document.getElementById('btn-reset');
+      const btnMute = document.getElementById('btn-mute');
+      const overlay = document.getElementById('overlay');
+      const ovTitle = document.getElementById('ov-title');
+      const ovSub = document.getElementById('ov-sub');
+      const ovDesc = document.getElementById('ov-desc');
+      const ovBtn = document.getElementById('ov-btn');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       }
-      loadFont("Outfit", "../outfit.ttf");
-  </script>
+      window.addEventListener('resize', resize);
+      resize();
 
-    <script type="module">
-        import GamePlayScene from './mechanics.js';
-        const payload = JSON.stringify({ type: "orientation", value: "landscape" });
+      // --- Procedural Web Audio API Synth ---
+      const AudioSys = (() => {
+        let actx = null;
+        let muted = false;
 
-        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-            window.ReactNativeWebView.postMessage(payload);
-        } else if (window.parent) {
-            window.parent.postMessage(payload, "*");
+        function ensure() {
+          if (!actx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) actx = new Ctx();
+          }
+          if (actx && actx.state === 'suspended') {
+            actx.resume().catch(() => {});
+          }
+          return actx;
         }
-        new Phaser.Game({
-            type: Phaser.CANVAS,
-            width: 1920,
-            height: 1080,
-            parent: "game",
-            scale: {
-                mode: Phaser.Scale.FIT,
-                autoCenter: Phaser.Scale.CENTER_BOTH,
-                parent: "game-container",
-            },
-            physics: {
-                default: "arcade",
-                arcade: { gravity: { y: 1000 } }
-            },
-            scene: GamePlayScene
-        });
-    </script>
-</body>
 
+        function toggleMute() {
+          muted = !muted;
+          btnMute.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+          return muted;
+        }
+
+        function playLaunch(powerNorm) {
+          if (muted) return;
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          const base = 140 + powerNorm * 120;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 2.4, now + 0.18);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        }
+
+        function playLand() {
+          if (muted) return;
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.12);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+        function playShard(combo) {
+          if (muted) return;
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+          const freq = notes[Math.min(combo - 1, notes.length - 1)] || 523.25;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+
+        function playWarp() {
+          if (muted) return;
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          [440, 554.37, 659.25, 880].forEach((f, i) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + i * 0.06);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.5, now + i * 0.06 + 0.35);
+            gain.gain.setValueAtTime(0.1, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.4);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.42);
+          });
+        }
+
+        function playCrash() {
+          if (muted) return;
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(36, now + 0.32);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        }
+
+        return { ensure, toggleMute, playLaunch, playLand, playShard, playWarp, playCrash };
+      })();
+
+      // --- Game State ---
+      const G_CONST = 24000;
+      const MIN_CHARGE = 240;
+      const MAX_CHARGE = 620;
+      const CHARGE_RATE = 460;
+
+      let state = 'menu'; // 'menu' | 'playing' | 'warp' | 'crash'
+      let sector = 1;
+      let score = 0;
+      let combo = 1;
+      let comboTimer = 0;
+      let time = 0;
+
+      let planets = [];
+      let shards = [];
+      let asteroids = [];
+      let particles = [];
+      let stars = [];
+
+      const cam = { x: 0, y: 0, zoom: 1, targetZoom: 1 };
+
+      const player = {
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        radius: 9,
+        landedPlanet: null,
+        surfaceAngle: -Math.PI / 2,
+        walkDir: 1,
+        charging: false,
+        charge: MIN_CHARGE,
+        aimAngle: -Math.PI / 2,
+        thrusterFuel: 100,
+        trail: []
+      };
+
+      // Input state
+      const keys = { left: false, right: false, space: false };
+      const pointer = { down: false, x: W / 2, y: H / 2, active: false };
+
+      // Initialize parallax starfield
+      function initStars() {
+        stars = [];
+        for (let i = 0; i < 220; i++) {
+          stars.push({
+            x: (Math.random() - 0.5) * 3200,
+            y: (Math.random() - 0.5) * 3200,
+            size: Math.random() * 1.9 + 0.4,
+            depth: Math.random() * 0.65 + 0.15,
+            alpha: Math.random() * 0.7 + 0.25,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      initStars();
+
+      // --- Sector Generator ---
+      function generateSector(secNum) {
+        planets = [];
+        shards = [];
+        asteroids = [];
+        particles = [];
+        combo = 1;
+        comboTimer = 0;
+
+        // Start planet
+        const startPlanet = {
+          id: 0,
+          x: 0,
+          y: 0,
+          r: 58,
+          mass: 1.0,
+          gravRadius: 230,
+          color1: '#3b82f6',
+          color2: '#1d4ed8',
+          rim: '#93c5fd',
+          rot: 0,
+          rotSpeed: 0.22,
+          isWarp: false,
+          orbitParent: null
+        };
+        planets.push(startPlanet);
+
+        const count = Math.min(4 + Math.floor(secNum * 0.7), 9);
+        let prevX = 0;
+        let prevY = 0;
+
+        const palettes = [
+          ['#10b981', '#047857', '#6ee7b7'],
+          ['#f59e0b', '#b45309', '#fde68a'],
+          ['#ec4899', '#9d174d', '#f9a8d4'],
+          ['#8b5cf6', '#5b21b6', '#c4b5fd'],
+          ['#06b6d4', '#0e7490', '#67e8f9']
+        ];
+
+        for (let i = 1; i <= count; i++) {
+          const isLast = i === count;
+          const dist = 260 + Math.random() * 150;
+          const angle = (Math.random() - 0.5) * 1.4; // generally rightward/forward
+          const px = prevX + Math.cos(angle) * dist;
+          const py = prevY + Math.sin(angle) * dist;
+          const r = isLast ? 54 : 36 + Math.random() * 28;
+          const pal = isLast
+            ? ['#ffd86b', '#d97706', '#fef08a']
+            : palettes[i % palettes.length];
+
+          const planet = {
+            id: i,
+            x: px,
+            y: py,
+            baseX: px,
+            baseY: py,
+            r,
+            mass: (r / 50) * (isLast ? 1.15 : 1.0),
+            gravRadius: r * 3.8,
+            color1: pal[0],
+            color2: pal[1],
+            rim: pal[2],
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.6,
+            isWarp: isLast,
+            orbitAmp: secNum >= 2 && !isLast && i % 2 === 0 ? 35 + Math.random() * 35 : 0,
+            orbitSpeed: 0.6 + Math.random() * 0.6,
+            orbitPhase: Math.random() * Math.PI * 2
+          };
+          planets.push(planet);
+
+          // Place Starlight Shards along the arc between prev and current planet
+          const midX = (prevX + px) * 0.5 + (Math.random() - 0.5) * 60;
+          const midY = (prevY + py) * 0.5 - 30 - Math.random() * 50;
+          const shardCount = 2 + (Math.random() > 0.5 ? 1 : 0);
+          for (let s = 0; s < shardCount; s++) {
+            const t = (s + 1) / (shardCount + 1);
+            const sx = (1 - t) * (1 - t) * prevX + 2 * (1 - t) * t * midX + t * t * px;
+            const sy = (1 - t) * (1 - t) * prevY + 2 * (1 - t) * t * midY + t * t * py;
+            shards.push({
+              x: sx,
+              y: sy,
+              collected: false,
+              bobPhase: Math.random() * Math.PI * 2
+            });
+          }
+
+          // Add orbiting asteroids on higher sectors or middle planets
+          if (!isLast && (secNum >= 2 || i >= 2)) {
+            const astCount = Math.min(1 + Math.floor(secNum / 2), 3);
+            for (let a = 0; a < astCount; a++) {
+              asteroids.push({
+                planet,
+                orbitR: r + 52 + a * 26,
+                angle: (Math.PI * 2 * a) / astCount + Math.random(),
+                speed: (0.7 + Math.random() * 0.6) * (a % 2 === 0 ? 1 : -1),
+                r: 8 + Math.random() * 5,
+                x: px,
+                y: py
+              });
+            }
+          }
+
+          prevX = px;
+          prevY = py;
+        }
+
+        // Reset player on start planet
+        player.landedPlanet = startPlanet;
+        player.surfaceAngle = -Math.PI / 2;
+        player.x = startPlanet.x + Math.cos(player.surfaceAngle) * (startPlanet.r + player.radius);
+        player.y = startPlanet.y + Math.sin(player.surfaceAngle) * (startPlanet.r + player.radius);
+        player.vx = 0;
+        player.vy = 0;
+        player.charging = false;
+        player.charge = MIN_CHARGE;
+        player.thrusterFuel = 100;
+        player.trail = [];
+
+        cam.x = player.x;
+        cam.y = player.y;
+        cam.zoom = 1;
+        updateHUD();
+      }
+
+      function updateHUD() {
+        hudSector.textContent = sector;
+        hudScore.textContent = score;
+        const total = shards.length;
+        const got = shards.filter(s => s.collected).length;
+        hudShards.textContent = `${got}/${total}`;
+        if (combo > 1) {
+          hudComboPill.style.display = 'flex';
+          hudCombo.textContent = `x${combo}`;
+        } else {
+          hudComboPill.style.display = 'none';
+        }
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 140) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = (0.3 + Math.random() * 0.7) * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.4 + Math.random() * 0.45,
+            maxLife: 0.85,
+            r: 2 + Math.random() * 3,
+            color
+          });
+        }
+      }
+
+      // --- Launch & Controls ---
+      function startCharge() {
+        if (state !== 'playing') return;
+        if (player.landedPlanet && !player.charging) {
+          player.charging = true;
+          player.charge = MIN_CHARGE;
+        }
+      }
+
+      function releaseCharge() {
+        if (state !== 'playing') return;
+        if (player.landedPlanet && player.charging) {
+          const p = player.landedPlanet;
+          const launchAngle = pointer.active ? player.aimAngle : player.surfaceAngle;
+          player.vx = Math.cos(launchAngle) * player.charge;
+          player.vy = Math.sin(launchAngle) * player.charge;
+          // Nudge outside planet surface
+          player.x = p.x + Math.cos(player.surfaceAngle) * (p.r + player.radius + 3);
+          player.y = p.y + Math.sin(player.surfaceAngle) * (p.r + player.radius + 3);
+          const powerNorm = (player.charge - MIN_CHARGE) / (MAX_CHARGE - MIN_CHARGE);
+          AudioSys.playLaunch(powerNorm);
+          spawnParticles(player.x, player.y, '#93c5fd', 14, 150);
+          player.landedPlanet = null;
+          player.charging = false;
+          player.charge = MIN_CHARGE;
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!keys.space) {
+            keys.space = true;
+            startCharge();
+          }
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'KeyR' && state === 'playing') generateSector(sector);
+        if (e.code === 'KeyM') AudioSys.toggleMute();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          keys.space = false;
+          releaseCharge();
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        AudioSys.ensure();
+        pointer.down = true;
+        pointer.active = true;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        startCharge();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (pointer.down) {
+          pointer.down = false;
+          releaseCharge();
+        }
+      });
+
+      btnReset.addEventListener('click', () => {
+        if (state === 'playing') generateSector(sector);
+      });
+      btnMute.addEventListener('click', () => AudioSys.toggleMute());
+
+      ovBtn.addEventListener('click', () => {
+        AudioSys.ensure();
+        overlay.classList.add('hidden');
+        if (state === 'menu') {
+          state = 'playing';
+          generateSector(sector);
+        } else if (state === 'warp') {
+          sector++;
+          state = 'playing';
+          generateSector(sector);
+        } else if (state === 'crash') {
+          state = 'playing';
+          generateSector(sector);
+        }
+      });
+
+      // --- Physics & Update ---
+      function update(dt) {
+        time += dt;
+
+        // Update orbiting planets & asteroids
+        for (const p of planets) {
+          p.rot += p.rotSpeed * dt;
+          if (p.orbitAmp) {
+            p.x = p.baseX + Math.cos(time * p.orbitSpeed + p.orbitPhase) * p.orbitAmp;
+            p.y = p.baseY + Math.sin(time * p.orbitSpeed * 0.7 + p.orbitPhase) * (p.orbitAmp * 0.6);
+          }
+        }
+        for (const a of asteroids) {
+          a.angle += a.speed * dt;
+          a.x = a.planet.x + Math.cos(a.angle) * a.orbitR;
+          a.y = a.planet.y + Math.sin(a.angle) * a.orbitR;
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        if (state !== 'playing') return;
+
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) {
+            combo = 1;
+            updateHUD();
+          }
+        }
+
+        if (player.landedPlanet) {
+          const p = player.landedPlanet;
+          // Walk along surface
+          let walkSpeed = 0.85 * player.walkDir;
+          if (keys.left) walkSpeed = -1.5;
+          if (keys.right) walkSpeed = 1.5;
+          player.surfaceAngle += (walkSpeed * dt) + p.rotSpeed * dt * 0.5;
+          player.x = p.x + Math.cos(player.surfaceAngle) * (p.r + player.radius);
+          player.y = p.y + Math.sin(player.surfaceAngle) * (p.r + player.radius);
+          player.thrusterFuel = Math.min(100, player.thrusterFuel + 65 * dt);
+
+          // Aim angle toward pointer in world space
+          if (pointer.active) {
+            const worldMouseX = cam.x + (pointer.x - W / 2) / cam.zoom;
+            const worldMouseY = cam.y + (pointer.y - H / 2) / cam.zoom;
+            player.aimAngle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+          } else {
+            player.aimAngle = player.surfaceAngle;
+          }
+
+          if (player.charging) {
+            player.charge = Math.min(MAX_CHARGE, player.charge + CHARGE_RATE * dt);
+          }
+        } else {
+          // In flight: apply gravity from all planets
+          let ax = 0;
+          let ay = 0;
+          for (const p of planets) {
+            const dx = p.x - player.x;
+            const dy = p.y - player.y;
+            const distSq = dx * dx + dy * dy;
+            const dist = Math.sqrt(distSq);
+            if (dist < p.gravRadius * 1.4 && dist > 1) {
+              const force = (G_CONST * p.mass) / Math.max(distSq, p.r * p.r);
+              ax += (dx / dist) * force;
+              ay += (dy / dist) * force;
+            }
+          }
+
+          // Air thrusters (A/D or Left/Right)
+          if (player.thrusterFuel > 0 && (keys.left || keys.right)) {
+            const thrust = 190;
+            if (keys.left) ax -= thrust;
+            if (keys.right) ax += thrust;
+            player.thrusterFuel = Math.max(0, player.thrusterFuel - 35 * dt);
+            if (Math.random() < 0.4) {
+              spawnParticles(player.x, player.y, '#38bdf8', 1, 60);
+            }
+          }
+
+          player.vx += ax * dt;
+          player.vy += ay * dt;
+          player.x += player.vx * dt;
+          player.y += player.vy * dt;
+
+          // Trail
+          player.trail.push({ x: player.x, y: player.y });
+          if (player.trail.length > 26) player.trail.shift();
+
+          // Check planet landing
+          for (const p of planets) {
+            const dx = player.x - p.x;
+            const dy = player.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist <= p.r + player.radius) {
+              if (p.isWarp) {
+                // Sector Clear!
+                state = 'warp';
+                score += 250 * combo;
+                AudioSys.playWarp();
+                spawnParticles(p.x, p.y, '#fde047', 32, 220);
+                updateHUD();
+                ovTitle.textContent = `Sector ${sector} Cleared!`;
+                ovSub.textContent = 'WARP BEACON REACHED';
+                ovDesc.textContent = `Score: ${score}. Ready to jump to Sector ${sector + 1}?`;
+                ovBtn.textContent = `Warp to Sector ${sector + 1}`;
+                overlay.classList.remove('hidden');
+                return;
+              } else {
+                player.landedPlanet = p;
+                player.surfaceAngle = Math.atan2(dy, dx);
+                player.vx = 0;
+                player.vy = 0;
+                player.trail = [];
+                AudioSys.playLand();
+                spawnParticles(player.x, player.y, p.rim, 10, 90);
+                break;
+              }
+            }
+          }
+
+          // Check asteroid collision
+          for (const a of asteroids) {
+            if (Math.hypot(player.x - a.x, player.y - a.y) < player.radius + a.r) {
+              triggerCrash('Asteroid Impact!', 'Your suit collided with an orbiting asteroid.');
+              return;
+            }
+          }
+
+          // Check deep space drift
+          let minDist = Infinity;
+          for (const p of planets) {
+            const d = Math.hypot(player.x - p.x, player.y - p.y);
+            if (d < minDist) minDist = d;
+          }
+          if (minDist > 1100) {
+            triggerCrash('Lost in Deep Space!', 'You drifted beyond the sector gravity wells.');
+            return;
+          }
+        }
+
+        // Check Starlight Shards
+        for (const s of shards) {
+          if (!s.collected && Math.hypot(player.x - s.x, player.y - s.y) < player.radius + 16) {
+            s.collected = true;
+            score += 50 * combo;
+            combo = Math.min(combo + 1, 8);
+            comboTimer = 4.5;
+            AudioSys.playShard(combo);
+            spawnParticles(s.x, s.y, '#fde047', 14, 130);
+            updateHUD();
+          }
+        }
+
+        // Dynamic Camera
+        const speed = Math.hypot(player.vx, player.vy);
+        cam.targetZoom = player.landedPlanet ? 1.0 : Math.max(0.58, 1.0 - speed / 950);
+        cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 3.5);
+        cam.x += (player.x - cam.x) * Math.min(1, dt * 6.5);
+        cam.y += (player.y - cam.y) * Math.min(1, dt * 6.5);
+      }
+
+      function triggerCrash(title, desc) {
+        state = 'crash';
+        AudioSys.playCrash();
+        spawnParticles(player.x, player.y, '#f87171', 28, 200);
+        ovTitle.textContent = title;
+        ovSub.textContent = 'MISSION INTERRUPTED';
+        ovDesc.textContent = desc;
+        ovBtn.textContent = 'Retry Sector';
+        overlay.classList.remove('hidden');
+      }
+
+      // --- Render ---
+      function draw() {
+        // Deep space background
+        const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
+        bgGrad.addColorStop(0, '#0b132b');
+        bgGrad.addColorStop(1, '#03050c');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Parallax stars
+        for (const st of stars) {
+          const sx = ((st.x - cam.x * st.depth) % 2400 + 2400) % 2400 - 1200 + W * 0.5;
+          const sy = ((st.y - cam.y * st.depth) % 2400 + 2400) % 2400 - 1200 + H * 0.5;
+          if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
+          const tw = 0.65 + 0.35 * Math.sin(time * 2.2 + st.twinkle);
+          ctx.fillStyle = `rgba(220, 235, 255, ${st.alpha * tw})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, st.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(cam.zoom, cam.zoom);
+        ctx.translate(-cam.x, -cam.y);
+
+        // Gravity wells
+        for (const p of planets) {
+          ctx.strokeStyle = p.isWarp ? 'rgba(253, 224, 71, 0.18)' : 'rgba(147, 197, 253, 0.12)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 8]);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.gravRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Planets
+        for (const p of planets) {
+          // Outer glow
+          const glow = ctx.createRadialGradient(p.x, p.y, p.r * 0.7, p.x, p.y, p.r * 1.45);
+          glow.addColorStop(0, p.isWarp ? 'rgba(253, 224, 71, 0.35)' : 'rgba(120, 180, 255, 0.2)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Planet body
+          const grad = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
+          grad.addColorStop(0, p.color1);
+          grad.addColorStop(1, p.color2);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rim
+          ctx.strokeStyle = p.rim;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Warp Beacon ring
+          if (p.isWarp) {
+            const pulse = 1 + 0.12 * Math.sin(time * 4);
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 1.25 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Starlight Shards
+        for (const s of shards) {
+          if (s.collected) continue;
+          const bob = Math.sin(time * 3.5 + s.bobPhase) * 4;
+          ctx.save();
+          ctx.translate(s.x, s.y + bob);
+          ctx.rotate(time * 1.8 + s.bobPhase);
+          ctx.fillStyle = '#fde047';
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(0, -9);
+          ctx.lineTo(7, 0);
+          ctx.lineTo(0, 9);
+          ctx.lineTo(-7, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Asteroids
+        for (const a of asteroids) {
+          ctx.fillStyle = '#64748b';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Aim & Trajectory Preview when charging
+        if (player.landedPlanet && player.charging) {
+          const angle = pointer.active ? player.aimAngle : player.surfaceAngle;
+          let tx = player.x;
+          let ty = player.y;
+          let tvx = Math.cos(angle) * player.charge;
+          let tvy = Math.sin(angle) * player.charge;
+          const stepDt = 0.04;
+          ctx.fillStyle = 'rgba(147, 197, 253, 0.75)';
+          for (let i = 0; i < 18; i++) {
+            let ax = 0, ay = 0;
+            for (const p of planets) {
+              const dx = p.x - tx;
+              const dy = p.y - ty;
+              const d2 = dx * dx + dy * dy;
+              const d = Math.sqrt(d2);
+              if (d < p.gravRadius * 1.4 && d > 1) {
+                const f = (G_CONST * p.mass) / Math.max(d2, p.r * p.r);
+                ax += (dx / d) * f;
+                ay += (dy / d) * f;
+              }
+            }
+            tvx += ax * stepDt;
+            tvy += ay * stepDt;
+            tx += tvx * stepDt;
+            ty += tvy * stepDt;
+            ctx.beginPath();
+            ctx.arc(tx, ty, 2.5 - i * 0.09, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Player Trail
+        if (player.trail.length > 1) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(player.trail[0].x, player.trail[0].y);
+          for (let i = 1; i < player.trail.length; i++) {
+            ctx.lineTo(player.trail[i].x, player.trail[i].y);
+          }
+          ctx.stroke();
+        }
+
+        // Particles
+        for (const pt of particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Player (Planet Visitor)
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        const upAngle = player.landedPlanet
+          ? player.surfaceAngle + Math.PI / 2
+          : Math.atan2(player.vy, player.vx) + Math.PI / 2;
+        ctx.rotate(upAngle);
+
+        // Suit body
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Visor
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.arc(0, -2, player.radius * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Charge ring around player
+        if (player.charging) {
+          const norm = (player.charge - MIN_CHARGE) / (MAX_CHARGE - MIN_CHARGE);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * norm);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      generateSector(1);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
 </html>

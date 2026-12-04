@@ -1,129 +1,1151 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <title>HexGL by BKcore</title>
-    <meta charset="utf-8">
-    <meta name="description" content="HexGL is a futuristic racing game built by Thibaut Despoulain (BKcore) using HTML5, Javascript and WebGL. Come challenge your friends on this fast-paced 3D game!">
-    <meta property="og:title" content="HexGL, the HTML5 futuristic racing game." />
-    <meta property="og:type" content="game" />
-    <meta property="og:url" content="http://hexgl.bkcore.com/" />
-    <meta property="og:image" content="http://hexgl.bkcore.com/image.png" />
-    <meta property="og:site_name" content="HexGL by BKcore" />
-    <meta property="fb:admins" content="1482017639" />
-    <link rel="icon" href="http://hexgl.bkcore.com/favicon.png" type="image/png">
-    <link rel="shortcut icon" href="http://hexgl.bkcore.com/favicon.png" type="image/png">
-    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-    <link rel="stylesheet" href="css/multi.css" type="text/css" charset="utf-8">
-    <link rel="stylesheet" href="css/fonts.css" type="text/css" charset="utf-8">
-    <style>
-      body {
-        padding:0;
-        margin:0;
-      }
-      canvas { pointer-events:none; width: 100%;}
-      #overlay{
-        position: absolute;
-        z-index: 9999;
-        top: 0;
-        left: 0;
-        width: 100%;
-      }
-    </style>
-    <script type="text/javascript">
-    //analytics
-    var _gaq = _gaq || [];
-    _gaq.push(['_setAccount', 'UA-26274524-4']);
-    _gaq.push(['_trackPageview']);
-    (function() {
-      var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
-      ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
-      var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
-    })();
-    </script>
-  </head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HexGL: Hyperdrive</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #060312;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    color: #fff;
+    touch-action: none;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+  .hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 20px;
+    z-index: 10;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .panel {
+    background: rgba(10, 6, 28, 0.72);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.15), inset 0 0 12px rgba(255, 0, 170, 0.1);
+    backdrop-filter: blur(6px);
+    border-radius: 10px;
+    padding: 10px 16px;
+  }
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #00f0ff;
+    opacity: 0.85;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: #ff4fd8;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .hud-center-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .boost-bar-wrap {
+    width: 220px;
+    max-width: 42vw;
+    height: 14px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 0, 170, 0.6);
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: 0 0 14px rgba(255, 0, 170, 0.25);
+  }
+  .boost-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff00aa, #00f0ff, #ffffff);
+    box-shadow: 0 0 12px #00f0ff;
+    transition: width 0.08s linear;
+  }
+  .boost-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    color: #ff4fd8;
+    text-shadow: 0 0 8px rgba(255, 79, 216, 0.8);
+  }
+  .boost-ready {
+    color: #00f0ff;
+    animation: pulseText 0.6s infinite alternate;
+  }
+  @keyframes pulseText {
+    from { opacity: 0.7; transform: scale(0.98); }
+    to { opacity: 1; transform: scale(1.06); }
+  }
+  .hud-right {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .mute-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(10, 6, 28, 0.8);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    color: #00f0ff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .mute-btn:hover {
+    background: rgba(0, 240, 255, 0.2);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+  }
+  .hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .speed-panel {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .speed-val {
+    font-size: 38px;
+    font-weight: 900;
+    font-style: italic;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff, #00f0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.5));
+  }
+  .speed-unit {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ff4fd8;
+    letter-spacing: 1.5px;
+  }
+  .mobile-boost-btn {
+    pointer-events: auto;
+    display: none;
+    padding: 16px 26px;
+    border-radius: 999px;
+    border: 2px solid #00f0ff;
+    background: rgba(255, 0, 170, 0.3);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    box-shadow: 0 0 22px rgba(255, 0, 170, 0.55);
+    backdrop-filter: blur(4px);
+  }
+  .mobile-boost-btn:active {
+    transform: scale(0.94);
+    background: rgba(0, 240, 255, 0.5);
+  }
+  @media (pointer: coarse), (max-width: 820px) {
+    .mobile-boost-btn {
+      display: block;
+    }
+    .stat-value { font-size: 19px; }
+    .speed-val { font-size: 28px; }
+    .hud { padding: 10px 12px; }
+  }
 
-  <body>
-    <div id="step-1">
-      <div id="global"></div>
-      <div id="title">
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(22, 8, 52, 0.85), rgba(5, 2, 14, 0.95));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 20;
+  }
+  .overlay.hidden {
+    display: none;
+  }
+  .title {
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #00f0ff, #ffffff, #ff00aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 24px rgba(0, 240, 255, 0.55));
+    margin-bottom: 10px;
+  }
+  .subtitle {
+    font-size: clamp(13px, 2vw, 17px);
+    color: #c8b6ff;
+    max-width: 540px;
+    line-height: 1.5;
+    margin-bottom: 26px;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: 580px;
+    margin-bottom: 28px;
+  }
+  .control-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    color: #e2d9ff;
+  }
+  .control-card strong {
+    display: block;
+    color: #00f0ff;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+  .btn-start {
+    cursor: pointer;
+    padding: 15px 44px;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #060312;
+    background: linear-gradient(90deg, #00f0ff, #ff4fd8);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.6);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-start:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 0 38px rgba(255, 79, 216, 0.85);
+  }
+  .btn-start:active {
+    transform: scale(0.97);
+  }
+  .final-stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="panel">
+      <div class="stat-label">Score</div>
+      <div class="stat-value" id="scoreVal">0</div>
+      <div class="stat-sub" id="bestVal">BEST: 0</div>
+    </div>
+
+    <div class="hud-center-top">
+      <div class="boost-label" id="boostLabel">HYPERDRIVE 0%</div>
+      <div class="boost-bar-wrap">
+        <div class="boost-bar-fill" id="boostBar"></div>
       </div>
-      <div id="menucontainer">
-        <div id="menu">
-          <div id="start">Start</div>
-          <div id="s-controlType">Controls: Keyboard</div>
-          <div id="s-quality">Quality: High</div>
-          <div id="s-hud">HUD: On</div>
-          <div id="s-godmode" style="display: none">Godmode: Off</div>
-          <div id="s-credits">Credits</div>
-        </div>
+      <div class="stat-sub" id="comboVal" style="opacity:0;">COMBO x1</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="panel" style="text-align:right;">
+        <div class="stat-label">Lap / Dist</div>
+        <div class="stat-value" id="lapVal">LAP 1</div>
+        <div class="stat-sub" id="distVal">0.0 km</div>
       </div>
+      <button class="mute-btn" id="muteBtn">SFX: ON</button>
     </div>
-    <div id="step-2" style="display: none">
-      <div id="ctrl-help">Click/Touch to continue.</div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="panel speed-panel">
+      <div class="speed-val" id="speedVal">0</div>
+      <div class="speed-unit">KM/H</div>
     </div>
-    <div id="step-3" style="display: none">
-      <div id="progressbar"></div>
+    <button class="mobile-boost-btn" id="mobileBoostBtn">HYPERDRIVE</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="title">HEXGL: HYPERDRIVE</div>
+  <div class="subtitle">
+    Tear through the neon cyber-grid at 60fps. Collect energy cells, thread near-misses past rival ships, and ignite <strong>Hyperdrive</strong> for warp-speed invulnerability.
+  </div>
+  <div class="controls-grid">
+    <div class="control-card">
+      <strong>Steer</strong>
+      A / D or Left / Right<br>Touch Left / Right Half
     </div>
-    <div id="step-4" style="display: none">
-      <div id="overlay"></div>
-      <div id="main"></div>
+    <div class="control-card">
+      <strong>Hyperdrive</strong>
+      W / Up / Space<br>or Boost Button
     </div>
-    <div id="step-5" style="display: none">
-      <div id="time"></div>
-      <div id="ctrl-help">Click/Touch to continue.</div>
+    <div class="control-card">
+      <strong>Tactics</strong>
+      Near-miss rivals for Combo<br>Avoid Neon Barriers
     </div>
-    <div id="credits" style="display: none">
-      <h3>Code</h3>
-      <p><b>Concept and Development</b><br>Thibaut Despoulain (BKcore)</p>
-      <p><b>Contributors</b><br>townxelliot<br>mahesh.kk</p>
-      <p><b>Technologies</b><br>WebGL<br>JavaScript<br>CoffeeScript<br>Three.js<br>LeapMotion</p>
-      <h3>Graphics</h3>
-      <p><b>HexMKI base model</b><br>Charnel</p>
-      <p><b>Track texture</b><br>Nobiax</p>
-      <h4>Click anywhere to continue.</h4>
+  </div>
+  <button class="btn-start" id="startBtn">LAUNCH SHIP</button>
+</div>
+
+<div class="overlay hidden" id="gameOverOverlay">
+  <div class="title" style="font-size: clamp(32px, 6vw, 58px);">HULL BREACHED</div>
+  <div class="final-stats">
+    <div class="panel">
+      <div class="stat-label">Final Score</div>
+      <div class="stat-value" id="finalScore">0</div>
     </div>
+    <div class="panel">
+      <div class="stat-label">Best Score</div>
+      <div class="stat-value" id="finalBest">0</div>
+    </div>
+    <div class="panel">
+      <div class="stat-label">Distance</div>
+      <div class="stat-value" id="finalDist">0.0 km</div>
+    </div>
+  </div>
+  <button class="btn-start" id="restartBtn">RELAUNCH</button>
+</div>
 
-    <div id="leapinfo" style="display: none"></div>
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
 
-    <script src="libs/leap-0.4.1.min.js"></script>
-    <script src="libs/Three.dev.js"></script>
-    <script src="libs/ShaderExtras.js"></script>
-    <script src="libs/postprocessing/EffectComposer.js"></script>
-    <script src="libs/postprocessing/RenderPass.js"></script>
-    <script src="libs/postprocessing/BloomPass.js"></script>
-    <script src="libs/postprocessing/ShaderPass.js"></script>
-    <script src="libs/postprocessing/MaskPass.js"></script>
-    <script src="libs/Detector.js"></script>
-    <script src="libs/Stats.js"></script>
-    <script src="libs/DAT.GUI.min.js"></script>
+  // HUD elements
+  const scoreEl = document.getElementById('scoreVal');
+  const bestEl = document.getElementById('bestVal');
+  const boostBar = document.getElementById('boostBar');
+  const boostLabel = document.getElementById('boostLabel');
+  const comboEl = document.getElementById('comboVal');
+  const lapEl = document.getElementById('lapVal');
+  const distEl = document.getElementById('distVal');
+  const speedEl = document.getElementById('speedVal');
+  const muteBtn = document.getElementById('muteBtn');
+  const mobileBoostBtn = document.getElementById('mobileBoostBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const finalScoreEl = document.getElementById('finalScore');
+  const finalBestEl = document.getElementById('finalBest');
+  const finalDistEl = document.getElementById('finalDist');
 
-    <script src="bkcore.coffee/controllers/TouchController.js"></script>
-    <script src="bkcore.coffee/controllers/OrientationController.js"></script>
-    <script src="bkcore.coffee/controllers/GamepadController.js"></script>
+  const STORAGE_KEY = 'hexgl_hyperdrive_best_v1';
+  let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+  bestEl.textContent = `BEST: ${bestScore.toLocaleString()}`;
 
-    <script src="bkcore.coffee/Timer.js"></script>
-    <script src="bkcore.coffee/ImageData.js"></script>
-    <script src="bkcore.coffee/Utils.js"></script>
+  // Resize handling
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
 
-    <script src="bkcore/threejs/RenderManager.js"></script>
-    <script src="bkcore/threejs/Shaders.js"></script>
-    <script src="bkcore/threejs/Particles.js"></script>
-    <script src="bkcore/threejs/Loader.js"></script>
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
 
-    <script src="bkcore/Audio.js"></script>
+  // Procedural Web Audio API Synth
+  const AudioSys = (() => {
+    let actx = null;
+    let muted = false;
+    let engineOsc = null;
+    let engineGain = null;
 
-    <script src="bkcore/hexgl/HUD.js"></script>
-    <script src="bkcore/hexgl/RaceData.js"></script>
-    <script src="bkcore/hexgl/ShipControls.js"></script>
-    <script src="bkcore/hexgl/ShipEffects.js"></script>
-    <script src="bkcore/hexgl/CameraChase.js"></script>
-    <script src="bkcore/hexgl/Gameplay.js"></script>
+    function init() {
+      if (actx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      engineOsc = actx.createOscillator();
+      engineGain = actx.createGain();
+      const filter = actx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 55;
+      engineGain.gain.value = 0.0;
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(actx.destination);
+      engineOsc.start();
+    }
 
-    <script src="bkcore/hexgl/tracks/Cityscape.js"></script>
+    function setEngine(speedNorm, hyperdrive, active) {
+      if (!actx || !engineOsc || !engineGain) return;
+      if (muted || !active) {
+        engineGain.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+        return;
+      }
+      const freq = 52 + speedNorm * 115 + (hyperdrive ? 65 : 0);
+      engineOsc.frequency.setTargetAtTime(freq, actx.currentTime, 0.05);
+      engineGain.gain.setTargetAtTime(0.055 + speedNorm * 0.04, actx.currentTime, 0.05);
+    }
 
-    <script src="bkcore/hexgl/HexGL.js"></script>
+    function playTone(freqStart, freqEnd, dur, type = 'sine', vol = 0.14) {
+      if (muted || !actx) return;
+      const osc = actx.createOscillator();
+      const gain = actx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, actx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), actx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, actx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(actx.destination);
+      osc.start();
+      osc.stop(actx.currentTime + dur);
+    }
 
-    <script src="launch.js"></script>
+    return {
+      init,
+      resume() {
+        if (actx && actx.state === 'suspended') actx.resume();
+      },
+      toggleMute() {
+        muted = !muted;
+        muteBtn.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+        if (muted && engineGain && actx) {
+          engineGain.gain.setTargetAtTime(0, actx.currentTime, 0.02);
+        }
+      },
+      setEngine,
+      collect() {
+        playTone(520, 1040, 0.14, 'triangle', 0.14);
+      },
+      nearMiss() {
+        playTone(680, 1360, 0.18, 'sine', 0.16);
+      },
+      boost() {
+        playTone(180, 880, 0.35, 'sawtooth', 0.18);
+      },
+      crash() {
+        playTone(190, 32, 0.45, 'sawtooth', 0.25);
+        playTone(110, 28, 0.5, 'square', 0.18);
+      }
+    };
+  })();
 
-  </body>
+  muteBtn.addEventListener('click', () => {
+    AudioSys.init();
+    AudioSys.toggleMute();
+  });
+
+  // Input state
+  const keys = { left: false, right: false, boost: false };
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+      keys.boost = true;
+      if (state.running) tryActivateHyperdrive();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.boost = false;
+  });
+
+  // Touch controls
+  const activeTouches = new Map();
+  function updateTouchSteer() {
+    let l = false, r = false;
+    for (const x of activeTouches.values()) {
+      if (x < W * 0.5) l = true;
+      else r = true;
+    }
+    keys.left = l;
+    keys.right = r;
+  }
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      activeTouches.set(t.identifier, t.clientX);
+    }
+    updateTouchSteer();
+  }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      activeTouches.set(t.identifier, t.clientX);
+    }
+    updateTouchSteer();
+  }, { passive: false });
+  canvas.addEventListener('touchend', (e) => {
+    for (const t of e.changedTouches) activeTouches.delete(t.identifier);
+    updateTouchSteer();
+  });
+  canvas.addEventListener('touchcancel', (e) => {
+    for (const t of e.changedTouches) activeTouches.delete(t.identifier);
+    updateTouchSteer();
+  });
+
+  mobileBoostBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (state.running) tryActivateHyperdrive();
+  }, { passive: false });
+  mobileBoostBtn.addEventListener('click', () => {
+    if (state.running) tryActivateHyperdrive();
+  });
+
+  // Track & Entities
+  const SEGMENT_LEN = 200;
+  const DRAW_DISTANCE = 150;
+  const ROAD_WIDTH = 2000;
+  const CAMERA_HEIGHT = 1050;
+  const CAMERA_DEPTH = 0.84;
+
+  let segments = [];
+  let entities = [];
+  let sparks = [];
+  let popups = [];
+  let speedLines = [];
+
+  for (let i = 0; i < 65; i++) {
+    speedLines.push({
+      x: Math.random() * 2 - 1,
+      y: Math.random() * 2 - 1,
+      z: Math.random()
+    });
+  }
+
+  const state = {
+    running: false,
+    pos: 0,
+    playerX: 0,
+    playerTilt: 0,
+    speed: 0,
+    maxSpeed: 12000,
+    hyperSpeed: 18500,
+    score: 0,
+    distance: 0,
+    lap: 1,
+    boostMeter: 35,
+    hyperdriveTimer: 0,
+    combo: 1,
+    comboTimer: 0,
+    shake: 0
+  };
+
+  function buildTrack() {
+    segments = [];
+    entities = [];
+    const totalSegs = 1200;
+    for (let i = 0; i < totalSegs; i++) {
+      // Smooth procedural curves and hills
+      const curve =
+        Math.sin(i * 0.025) * 2.2 +
+        Math.cos(i * 0.011) * 1.4;
+      const hill =
+        Math.sin(i * 0.032) * 18 +
+        Math.cos(i * 0.017) * 12;
+
+      segments.push({
+        index: i,
+        curve,
+        y: hill,
+        colorIdx: Math.floor(i / 3) % 2
+      });
+
+      // Populate track entities
+      if (i > 18 && i % 7 === 0) {
+        const r = Math.random();
+        if (r < 0.34) {
+          // Energy cell
+          entities.push({
+            type: 'cell',
+            z: i * SEGMENT_LEN,
+            x: (Math.random() * 1.4 - 0.7),
+            passed: false
+          });
+        } else if (r < 0.50) {
+          // Boost pad
+          entities.push({
+            type: 'pad',
+            z: i * SEGMENT_LEN,
+            x: (Math.random() * 1.2 - 0.6),
+            passed: false
+          });
+        } else if (r < 0.78) {
+          // Rival cyber-ship
+          entities.push({
+            type: 'rival',
+            z: i * SEGMENT_LEN,
+            x: (Math.random() * 1.4 - 0.7),
+            speed: 3800 + Math.random() * 3200,
+            color: Math.random() < 0.5 ? '#ff00aa' : '#ffaa00',
+            passed: false
+          });
+        } else {
+          // Barrier hazard
+          entities.push({
+            type: 'barrier',
+            z: i * SEGMENT_LEN,
+            x: (Math.random() * 1.3 - 0.65),
+            passed: false
+          });
+        }
+      }
+    }
+  }
+
+  function tryActivateHyperdrive() {
+    if (state.hyperdriveTimer > 0) return;
+    if (state.boostMeter >= 100) {
+      state.boostMeter = 0;
+      state.hyperdriveTimer = 4.2;
+      state.shake = 10;
+      AudioSys.boost();
+      addPopup('HYPERDRIVE!', W * 0.5, H * 0.35, '#00f0ff');
+    }
+  }
+
+  function addPopup(text, x, y, color = '#00f0ff') {
+    popups.push({ text, x, y, color, life: 1.0 });
+  }
+
+  function spawnSparks(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      sparks.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 320,
+        vy: -Math.random() * 220 - 40,
+        life: 0.4 + Math.random() * 0.3,
+        color
+      });
+    }
+  }
+
+  function startGame() {
+    AudioSys.init();
+    AudioSys.resume();
+    buildTrack();
+    state.running = true;
+    state.pos = 0;
+    state.playerX = 0;
+    state.playerTilt = 0;
+    state.speed = 3200;
+    state.score = 0;
+    state.distance = 0;
+    state.lap = 1;
+    state.boostMeter = 40;
+    state.hyperdriveTimer = 0;
+    state.combo = 1;
+    state.comboTimer = 0;
+    state.shake = 0;
+    sparks = [];
+    popups = [];
+    startOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+  }
+
+  function gameOver() {
+    state.running = false;
+    AudioSys.setEngine(0, false, false);
+    AudioSys.crash();
+    if (state.score > bestScore) {
+      bestScore = Math.floor(state.score);
+      localStorage.setItem(STORAGE_KEY, String(bestScore));
+    }
+    bestEl.textContent = `BEST: ${bestScore.toLocaleString()}`;
+    finalScoreEl.textContent = Math.floor(state.score).toLocaleString();
+    finalBestEl.textContent = bestScore.toLocaleString();
+    finalDistEl.textContent = `${(state.distance / 1000).toFixed(1)} km`;
+    gameOverOverlay.classList.remove('hidden');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', startGame);
+
+  // Main Loop
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    if (state.running) {
+      update(dt);
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function update(dt) {
+    const trackTotalLen = segments.length * SEGMENT_LEN;
+    const isHyper = state.hyperdriveTimer > 0;
+    if (isHyper) {
+      state.hyperdriveTimer -= dt;
+    }
+
+    const targetMax = isHyper ? state.hyperSpeed : state.maxSpeed;
+    const accel = isHyper ? 14000 : 4200;
+    if (state.speed < targetMax) {
+      state.speed = Math.min(targetMax, state.speed + accel * dt);
+    } else {
+      state.speed = Math.max(targetMax, state.speed - 5500 * dt);
+    }
+
+    state.pos = (state.pos + state.speed * dt) % trackTotalLen;
+    state.distance += (state.speed * dt) / 22;
+    state.lap = Math.floor(state.distance / 2500) + 1;
+
+    // Steering & centrifugal force
+    const segIdx = Math.floor(state.pos / SEGMENT_LEN) % segments.length;
+    const currentSeg = segments[segIdx];
+    const steerSpeed = 2.15;
+    let steerInput = 0;
+    if (keys.left) steerInput -= 1;
+    if (keys.right) steerInput += 1;
+
+    state.playerX += steerInput * steerSpeed * dt;
+    // Centrifugal pull on curves
+    state.playerX -= currentSeg.curve * 0.000045 * state.speed * dt;
+    state.playerX = Math.max(-1.12, Math.min(1.12, state.playerX));
+
+    // Visual tilt
+    const targetTilt = steerInput * 0.24;
+    state.playerTilt += (targetTilt - state.playerTilt) * Math.min(1, dt * 12);
+
+    // Drift sparks when cornering hard
+    if (Math.abs(steerInput) > 0 && state.speed > 5500 && Math.random() < 0.45) {
+      spawnSparks(W * 0.5 + steerInput * -28, H * 0.84, 2, isHyper ? '#00f0ff' : '#ff4fd8');
+    }
+
+    // Edge slowdown
+    if (Math.abs(state.playerX) > 0.96 && !isHyper) {
+      state.speed *= (1 - 1.2 * dt);
+      if (Math.random() < 0.3) spawnSparks(W * 0.5, H * 0.85, 2, '#ffaa00');
+    }
+
+    // Score & Combo
+    state.score += (state.speed / 120) * state.combo * dt;
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 1;
+    }
+
+    // Update entities
+    for (const ent of entities) {
+      if (ent.type === 'rival') {
+        ent.z = (ent.z + ent.speed * dt) % trackTotalLen;
+      }
+
+      // Distance from player along track
+      let dz = ent.z - state.pos;
+      if (dz < -trackTotalLen * 0.5) dz += trackTotalLen;
+      if (dz > trackTotalLen * 0.5) dz -= trackTotalLen;
+
+      if (Math.abs(dz) < 160 && !ent.passed) {
+        const dx = Math.abs(ent.x - state.playerX);
+        if (ent.type === 'cell') {
+          if (dx < 0.28) {
+            ent.passed = true;
+            state.boostMeter = Math.min(100, state.boostMeter + 22);
+            state.score += 150 * state.combo;
+            AudioSys.collect();
+            addPopup('+ENERGY', W * 0.5, H * 0.65, '#00f0ff');
+          }
+        } else if (ent.type === 'pad') {
+          if (dx < 0.30) {
+            ent.passed = true;
+            state.boostMeter = Math.min(100, state.boostMeter + 35);
+            state.speed = Math.min(state.hyperSpeed, state.speed + 2600);
+            AudioSys.boost();
+            addPopup('BOOST PAD!', W * 0.5, H * 0.65, '#ff4fd8');
+          }
+        } else if (ent.type === 'rival' || ent.type === 'barrier') {
+          if (dx < 0.21) {
+            ent.passed = true;
+            if (isHyper) {
+              // Smash through in Hyperdrive
+              state.score += 400 * state.combo;
+              state.shake = 8;
+              spawnSparks(W * 0.5, H * 0.78, 18, '#00f0ff');
+              addPopup('SHATTER +400', W * 0.5, H * 0.6, '#00f0ff');
+            } else {
+              gameOver();
+              return;
+            }
+          } else if (dx < 0.42 && ent.type === 'rival') {
+            ent.passed = true;
+            state.combo = Math.min(10, state.combo + 1);
+            state.comboTimer = 3.2;
+            state.boostMeter = Math.min(100, state.boostMeter + 10);
+            state.score += 200 * state.combo;
+            AudioSys.nearMiss();
+            addPopup(`NEAR MISS x${state.combo}`, W * 0.5, H * 0.62, '#ffea00');
+          }
+        }
+      } else if (dz < -300) {
+        ent.passed = false;
+      }
+    }
+
+    // Update particles & popups
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 450 * dt;
+      s.life -= dt;
+      if (s.life <= 0) sparks.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 55 * dt;
+      p.life -= dt * 1.1;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - 28 * dt);
+
+    // Audio & HUD
+    AudioSys.setEngine(state.speed / state.maxSpeed, isHyper, true);
+    scoreEl.textContent = Math.floor(state.score).toLocaleString();
+    lapEl.textContent = `LAP ${state.lap}`;
+    distEl.textContent = `${(state.distance / 1000).toFixed(1)} km`;
+    speedEl.textContent = Math.floor(state.speed / 32);
+
+    const pct = isHyper ? 100 : Math.floor(state.boostMeter);
+    boostBar.style.width = `${pct}%`;
+    if (isHyper) {
+      boostLabel.textContent = 'HYPERDRIVE ACTIVE!';
+      boostLabel.classList.add('boost-ready');
+    } else if (state.boostMeter >= 100) {
+      boostLabel.textContent = 'HYPERDRIVE READY [W / SPACE]';
+      boostLabel.classList.add('boost-ready');
+    } else {
+      boostLabel.textContent = `HYPERDRIVE ${pct}%`;
+      boostLabel.classList.remove('boost-ready');
+    }
+
+    if (state.combo > 1) {
+      comboEl.style.opacity = '1';
+      comboEl.textContent = `COMBO x${state.combo}`;
+    } else {
+      comboEl.style.opacity = '0';
+    }
+  }
+
+  function project(worldX, worldY, worldZ, camX, camY, camZ) {
+    const dz = worldZ - camZ;
+    if (dz <= 1) return null;
+    const scale = CAMERA_DEPTH / dz;
+    return {
+      x: (1 + scale * (worldX - camX)) * W * 0.5,
+      y: (1 - scale * (worldY - camY)) * H * 0.5,
+      w: scale * ROAD_WIDTH * W * 0.5,
+      scale
+    };
+  }
+
+  function render() {
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    const horizonY = H * 0.44;
+    const isHyper = state.hyperdriveTimer > 0;
+
+    // Sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, '#050214');
+    skyGrad.addColorStop(0.6, '#1a0638');
+    skyGrad.addColorStop(1, isHyper ? '#005577' : '#6b0f6b');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, horizonY);
+
+    // Synthwave Sun
+    const sunR = Math.min(W, H) * 0.14;
+    const sunGrad = ctx.createLinearGradient(0, horizonY - sunR * 2, 0, horizonY);
+    sunGrad.addColorStop(0, '#ffe600');
+    sunGrad.addColorStop(0.55, '#ff4fd8');
+    sunGrad.addColorStop(1, '#9d00ff');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, horizonY - sunR * 0.35, sunR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sun scanlines
+    ctx.fillStyle = '#1a0638';
+    for (let i = 0; i < 6; i++) {
+      const sy = horizonY - sunR * 0.1 - i * (sunR * 0.14);
+      ctx.fillRect(W * 0.5 - sunR, sy, sunR * 2, 2 + i * 0.7);
+    }
+
+    // Ground backdrop
+    ctx.fillStyle = '#090418';
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Pseudo-3D Road
+    const baseIdx = Math.floor(state.pos / SEGMENT_LEN);
+    const basePercent = (state.pos % SEGMENT_LEN) / SEGMENT_LEN;
+    let dx = 0;
+    let xOffset = -(segments[baseIdx % segments.length].curve * basePercent);
+
+    const projected = [];
+    for (let n = 0; n < DRAW_DISTANCE; n++) {
+      const seg = segments[(baseIdx + n) % segments.length];
+      const worldZ = (n - basePercent) * SEGMENT_LEN;
+      const p = project(
+        xOffset,
+        seg.y,
+        worldZ + SEGMENT_LEN,
+        state.playerX * ROAD_WIDTH * 0.5,
+        CAMERA_HEIGHT,
+        0
+      );
+      if (p) {
+        projected.push({ p, seg, n, worldZ });
+      }
+      dx += seg.curve;
+      xOffset += dx * 2.2;
+    }
+
+    // Draw road segments back-to-front
+    for (let i = projected.length - 1; i > 0; i--) {
+      const cur = projected[i];
+      const prev = projected[i - 1];
+      const p1 = prev.p;
+      const p2 = cur.p;
+      if (p2.y >= p1.y) continue;
+
+      const alt = cur.seg.colorIdx === 0;
+      // Road surface
+      ctx.fillStyle = alt ? '#130b29' : '#190f36';
+      ctx.beginPath();
+      ctx.moveTo(p1.x - p1.w, p1.y);
+      ctx.lineTo(p1.x + p1.w, p1.y);
+      ctx.lineTo(p2.x + p2.w, p2.y);
+      ctx.lineTo(p2.x - p2.w, p2.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Neon side rails
+      const railW1 = p1.w * 0.06;
+      const railW2 = p2.w * 0.06;
+      ctx.fillStyle = alt ? '#00f0ff' : '#ff00aa';
+      ctx.beginPath();
+      ctx.moveTo(p1.x - p1.w, p1.y);
+      ctx.lineTo(p1.x - p1.w + railW1, p1.y);
+      ctx.lineTo(p2.x - p2.w + railW2, p2.y);
+      ctx.lineTo(p2.x - p2.w, p2.y);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x + p1.w, p1.y);
+      ctx.lineTo(p1.x + p1.w - railW1, p1.y);
+      ctx.lineTo(p2.x + p2.w - railW2, p2.y);
+      ctx.lineTo(p2.x + p2.w, p2.y);
+      ctx.fill();
+
+      // Center dashed lane
+      if (alt) {
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(p1.x - p1.w * 0.02, p1.y);
+        ctx.lineTo(p1.x + p1.w * 0.02, p1.y);
+        ctx.lineTo(p2.x + p2.w * 0.02, p2.y);
+        ctx.lineTo(p2.x - p2.w * 0.02, p2.y);
+        ctx.fill();
+      }
+    }
+
+    // Draw entities back-to-front
+    const trackTotalLen = segments.length * SEGMENT_LEN;
+    const visibleEnts = [];
+    for (const ent of entities) {
+      let dz = ent.z - state.pos;
+      if (dz < 0) dz += trackTotalLen;
+      if (dz > 50 && dz < DRAW_DISTANCE * SEGMENT_LEN) {
+        visibleEnts.push({ ent, dz });
+      }
+    }
+    visibleEnts.sort((a, b) => b.dz - a.dz);
+
+    for (const { ent, dz } of visibleEnts) {
+      const segOffset = Math.floor(dz / SEGMENT_LEN);
+      const ref = projected[Math.min(projected.length - 1, segOffset)];
+      if (!ref) continue;
+      const ex = ref.p.x + ent.x * ref.p.w * 0.82;
+      const ey = ref.p.y;
+      const size = Math.max(4, ref.p.w * 0.16);
+
+      if (ent.type === 'cell') {
+        ctx.fillStyle = '#00f0ff';
+        ctx.shadowColor = '#00f0ff';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(ex, ey - size * 0.6, size * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else if (ent.type === 'pad') {
+        ctx.fillStyle = '#ff00aa';
+        ctx.fillRect(ex - size * 0.9, ey - size * 0.2, size * 1.8, size * 0.25);
+      } else if (ent.type === 'barrier') {
+        ctx.fillStyle = '#ff2a55';
+        ctx.fillRect(ex - size * 0.9, ey - size * 1.1, size * 1.8, size * 1.1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ex - size * 0.9, ey - size * 0.7, size * 1.8, size * 0.2);
+      } else if (ent.type === 'rival') {
+        ctx.fillStyle = ent.color;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - size * 1.2);
+        ctx.lineTo(ex - size * 0.9, ey);
+        ctx.lineTo(ex + size * 0.9, ey);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Speed lines
+    if (state.speed > 5500 || isHyper) {
+      const alpha = isHyper ? 0.65 : ((state.speed - 5500) / 8000) * 0.35;
+      ctx.strokeStyle = isHyper ? `rgba(0, 240, 255, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+      ctx.lineWidth = isHyper ? 2.5 : 1.5;
+      for (const sl of speedLines) {
+        sl.z -= (isHyper ? 0.06 : 0.025);
+        if (sl.z <= 0.05) {
+          sl.z = 1;
+          sl.x = Math.random() * 2 - 1;
+          sl.y = Math.random() * 2 - 1;
+        }
+        const sx = W * 0.5 + (sl.x / sl.z) * W * 0.35;
+        const sy = H * 0.45 + (sl.y / sl.z) * H * 0.35;
+        const ex = W * 0.5 + (sl.x / (sl.z + 0.08)) * W * 0.35;
+        const ey = H * 0.45 + (sl.y / (sl.z + 0.08)) * H * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+    }
+
+    // Player Cyber-Ship
+    drawPlayerShip(W * 0.5, H * 0.83, state.playerTilt, isHyper);
+
+    // Sparks
+    for (const s of sparks) {
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = Math.max(0, s.life * 2);
+      ctx.fillRect(s.x, s.y, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating popups
+    ctx.font = '800 18px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    for (const p of popups) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function drawPlayerShip(x, y, tilt, isHyper) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    // Thruster glow
+    ctx.fillStyle = isHyper ? '#00f0ff' : '#ff00aa';
+    ctx.shadowColor = isHyper ? '#00f0ff' : '#ff00aa';
+    ctx.shadowBlur = isHyper ? 28 : 16;
+    ctx.beginPath();
+    ctx.ellipse(0, 22, isHyper ? 16 : 10, isHyper ? 24 : 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Main hull
+    ctx.fillStyle = '#0e162e';
+    ctx.strokeStyle = isHyper ? '#ffffff' : '#00f0ff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.lineTo(32, 18);
+    ctx.lineTo(12, 12);
+    ctx.lineTo(0, 22);
+    ctx.lineTo(-12, 12);
+    ctx.lineTo(-32, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cockpit
+    ctx.fillStyle = isHyper ? '#00f0ff' : '#ff4fd8';
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(8, 6);
+    ctx.lineTo(-8, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+})();
+</script>
+</body>
 </html>

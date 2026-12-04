@@ -1,78 +1,1004 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <title>Jet Fighter - Portrait</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
-    <style>
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background: #000;
-            height: 100vh;
-            width: 100vw;
-        }
-
-        #game-container {
-            width: 100vw;
-            height: 100vh;
-
-        }
-
-        canvas {
-            display: block;
-            margin: 0 auto;
-
-        }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Planet War: Starfleet Dominion</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #040711;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #e2e8f0;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+  #hud {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hud-panel {
+    pointer-events: auto;
+    background: rgba(10, 17, 34, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .sector-badge {
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #38bdf8;
+  }
+  .power-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .power-bar {
+    width: 120px;
+    height: 8px;
+    background: rgba(30, 41, 59, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .power-you {
+    background: linear-gradient(90deg, #0284c7, #00f0ff);
+    height: 100%;
+    transition: width 0.25s ease;
+  }
+  .power-enemy {
+    background: linear-gradient(90deg, #ff2a5f, #be123c);
+    height: 100%;
+    transition: width 0.25s ease;
+  }
+  .btn {
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #0369a1, #0284c7);
+  }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 17, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  #overlay.hidden {
+    display: none;
+  }
+  .modal {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 240, 255, 0.12);
+  }
+  .modal h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, #00f0ff, #38bdf8, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .modal p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #94a3b8;
+    margin-bottom: 20px;
+  }
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 24px;
+    background: rgba(2, 6, 23, 0.55);
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .modal-actions .btn {
+    padding: 10px 22px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  @media (max-width: 600px) {
+    .power-bar { width: 70px; }
+    .hud-panel { padding: 6px 10px; gap: 8px; }
+    .btn { padding: 5px 9px; font-size: 11px; }
+  }
+</style>
 </head>
-
 <body>
-    <div id="game-container">
-        <div id="game"></div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud">
+  <div class="hud-panel">
+    <span class="sector-badge" id="sectorLabel">SECTOR 1</span>
+    <div class="power-bar-wrap">
+      <span style="color:#00f0ff" id="youCount">0</span>
+      <div class="power-bar">
+        <div class="power-you" id="powerYou" style="width:50%"></div>
+        <div class="power-enemy" id="powerEnemy" style="width:50%"></div>
+      </div>
+      <span style="color:#ff2a5f" id="enemyCount">0</span>
     </div>
-    <script>
-      function loadFont(name, url) {
-          var newFont = new FontFace(name, `url(${url})`);
-          newFont.load().then(function(loaded) {
-              document.fonts.add(loaded);
-          }).catch(function(error) {
-              return error;
-          });
+  </div>
+  <div class="hud-panel">
+    <button class="btn btn-primary" id="selectAllBtn" title="Select all your planets">Select All</button>
+    <button class="btn" id="muteBtn" title="Toggle Sound">🔊 Sound</button>
+    <button class="btn" id="restartBtn" title="Restart Sector">↻ Retry</button>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="modal">
+    <h1 id="modalTitle">PLANET WAR</h1>
+    <p id="modalDesc">Command your starfleet across the sector. Drag from your planets (or box-select multiple) to launch 50% of your ships and conquer the galaxy.</p>
+    <div class="legend" id="modalLegend">
+      <div class="legend-item"><span class="dot" style="background:#00f0ff;box-shadow:0 0 8px #00f0ff"></span>Your Planets</div>
+      <div class="legend-item"><span class="dot" style="background:#ff2a5f;box-shadow:0 0 8px #ff2a5f"></span>Enemy AI</div>
+      <div class="legend-item"><span class="dot" style="background:#a855f7;box-shadow:0 0 8px #a855f7"></span>Speed Nebula (2x)</div>
+      <div class="legend-item"><span class="dot" style="background:#f59e0b;box-shadow:0 0 8px #f59e0b"></span>Shield Fortress</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="modalActionBtn">Launch Campaign</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI Elements
+  const sectorLabel = document.getElementById('sectorLabel');
+  const youCountEl = document.getElementById('youCount');
+  const enemyCountEl = document.getElementById('enemyCount');
+  const powerYouEl = document.getElementById('powerYou');
+  const powerEnemyEl = document.getElementById('powerEnemy');
+  const selectAllBtn = document.getElementById('selectAllBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const overlay = document.getElementById('overlay');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDesc = document.getElementById('modalDesc');
+  const modalLegend = document.getElementById('modalLegend');
+  const modalActionBtn = document.getElementById('modalActionBtn');
+
+  // Audio System (Procedural Web Audio API)
+  let audioCtx = null;
+  let muted = false;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playSFX(type) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'launch') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } else if (type === 'capture') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.setValueAtTime(554.37, now + 0.06);
+      osc.frequency.setValueAtTime(659.25, now + 0.12);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    } else if (type === 'clash') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.06);
+      gain.gain.setValueAtTime(0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else if (type === 'victory') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + i * 0.1);
+        g.gain.setValueAtTime(0.12, now + i * 0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + i * 0.1);
+        o.stop(now + i * 0.1 + 0.35);
+      });
+    } else if (type === 'defeat') {
+      [300, 250, 200, 140].forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq, now + i * 0.12);
+        g.gain.setValueAtTime(0.08, now + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.3);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + i * 0.12);
+        o.stop(now + i * 0.12 + 0.3);
+      });
+    }
+  }
+
+  // Game Constants & State
+  const FACTION = {
+    NEUTRAL: 0,
+    PLAYER: 1,
+    ENEMY: 2
+  };
+
+  const COLORS = {
+    [FACTION.NEUTRAL]: { main: '#64748b', glow: 'rgba(100, 116, 139, 0.35)', dark: '#1e293b' },
+    [FACTION.PLAYER]: { main: '#00f0ff', glow: 'rgba(0, 240, 255, 0.45)', dark: '#083344' },
+    [FACTION.ENEMY]: { main: '#ff2a5f', glow: 'rgba(255, 42, 95, 0.45)', dark: '#4c0519' }
+  };
+
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let sector = 1;
+  let gameState = 'menu'; // 'menu', 'playing', 'victory', 'defeat'
+  let planets = [];
+  let fleets = [];
+  let particles = [];
+  let nebulae = [];
+  let stars = [];
+
+  // Input state
+  let selectedPlanets = new Set();
+  let isDragging = false;
+  let dragMode = null; // 'tether' or 'box'
+  let dragStart = { x: 0, y: 0 };
+  let dragCurrent = { x: 0, y: 0 };
+  let hoveredPlanet = null;
+
+  let aiTimer = 0;
+  let lastTime = performance.now();
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initStars();
+  }
+
+  function initStars() {
+    stars = [];
+    const count = Math.floor((width * height) / 4500);
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.4 + 0.3,
+        alpha: Math.random() * 0.7 + 0.2,
+        twinkleSpeed: Math.random() * 2 + 0.5
+      });
+    }
+  }
+
+  function generateSector(sec) {
+    planets = [];
+    fleets = [];
+    particles = [];
+    nebulae = [];
+    selectedPlanets.clear();
+    sectorLabel.textContent = `SECTOR ${sec}`;
+
+    const padX = Math.max(70, width * 0.08);
+    const padYTop = 85;
+    const padYBot = Math.max(60, height * 0.08);
+    const usableW = width - padX * 2;
+    const usableH = height - padYTop - padYBot;
+
+    // Generate Speed-Boost Nebulae
+    const nebulaCount = Math.min(3, 1 + Math.floor(sec / 2));
+    for (let i = 0; i < nebulaCount; i++) {
+      nebulae.push({
+        x: padX + usableW * (0.25 + Math.random() * 0.5),
+        y: padYTop + usableH * (0.2 + Math.random() * 0.6),
+        r: Math.min(width, height) * (0.11 + Math.random() * 0.05),
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    const totalPlanets = Math.min(18, 8 + sec * 2);
+    const minDist = Math.min(width, height) * 0.14;
+
+    // Helper to place planet without overlap
+    function tryPlace(x, y, radius, faction, ships, shielded = false) {
+      for (const p of planets) {
+        const dx = p.x - x;
+        const dy = p.y - y;
+        if (Math.hypot(dx, dy) < p.r + radius + 34) return false;
       }
-      loadFont("Outfit", "./outfit.ttf");
-  </script>
+      planets.push({
+        id: planets.length,
+        x, y,
+        r: radius,
+        faction,
+        ships,
+        maxShips: Math.round(radius * 2.4),
+        genRate: (radius / 22) * 1.8, // ships per second
+        shielded,
+        pulse: 0
+      });
+      return true;
+    }
 
-    <script type="module">
-        import GamePlayScene from './mechanics.js';
-        const payload = JSON.stringify({ type: "orientation", value: "landscape" });
+    // Player homeworld (left side)
+    tryPlace(
+      padX + usableW * 0.06,
+      padYTop + usableH * (0.3 + Math.random() * 0.4),
+      32,
+      FACTION.PLAYER,
+      30,
+      false
+    );
 
-        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-            window.ReactNativeWebView.postMessage(payload);
-        } else if (window.parent) {
-            window.parent.postMessage(payload, "*");
+    // Enemy homeworld(s) (right side)
+    const enemyStarts = sec >= 4 ? 2 : 1;
+    for (let i = 0; i < enemyStarts; i++) {
+      tryPlace(
+        padX + usableW * 0.94,
+        padYTop + usableH * (enemyStarts === 1 ? 0.5 : (i === 0 ? 0.25 : 0.75)),
+        32 + Math.min(8, sec),
+        FACTION.ENEMY,
+        30 + sec * 4,
+        sec >= 3 && i === 0
+      );
+    }
+
+    // Neutral planets
+    let attempts = 0;
+    while (planets.length < totalPlanets && attempts < 400) {
+      attempts++;
+      const x = padX + Math.random() * usableW;
+      const y = padYTop + Math.random() * usableH;
+      const r = 18 + Math.random() * 18;
+      const shielded = Math.random() < 0.22;
+      const ships = Math.floor(8 + (r - 18) * 1.1);
+      tryPlace(x, y, r, FACTION.NEUTRAL, ships, shielded);
+    }
+
+    aiTimer = 1.2;
+  }
+
+  function spawnParticles(x, y, color, count = 10, speed = 80) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.4 + Math.random() * 0.35,
+        maxLife: 0.75,
+        color,
+        r: 1.5 + Math.random() * 2.2
+      });
+    }
+  }
+
+  function launchFleet(fromPlanet, targetPlanet) {
+    if (fromPlanet === targetPlanet) return;
+    const sendCount = Math.floor(fromPlanet.ships * 0.5);
+    if (sendCount < 1) return;
+
+    fromPlanet.ships -= sendCount;
+    fromPlanet.pulse = 1;
+
+    const angle = Math.atan2(targetPlanet.y - fromPlanet.y, targetPlanet.x - fromPlanet.x);
+    fleets.push({
+      faction: fromPlanet.faction,
+      ships: sendCount,
+      x: fromPlanet.x + Math.cos(angle) * (fromPlanet.r + 6),
+      y: fromPlanet.y + Math.sin(angle) * (fromPlanet.r + 6),
+      target: targetPlanet,
+      angle,
+      speed: 135
+    });
+
+    if (fromPlanet.faction === FACTION.PLAYER) {
+      playSFX('launch');
+    }
+  }
+
+  function updateAI(dt) {
+    aiTimer -= dt;
+    if (aiTimer > 0) return;
+
+    // AI decision interval scales with sector
+    aiTimer = Math.max(0.65, 1.8 - sector * 0.18);
+
+    const enemyPlanets = planets.filter(p => p.faction === FACTION.ENEMY && p.ships >= 8);
+    if (enemyPlanets.length === 0) return;
+
+    const targets = planets.filter(p => p.faction !== FACTION.ENEMY);
+    if (targets.length === 0) return;
+
+    // Score targets
+    let bestMove = null;
+    let bestScore = -Infinity;
+
+    for (const src of enemyPlanets) {
+      const sendable = Math.floor(src.ships * 0.5);
+      for (const dst of targets) {
+        const dist = Math.hypot(dst.x - src.x, dst.y - src.y);
+        const effectiveDef = dst.ships * (dst.shielded ? 1.45 : 1);
+        if (sendable > effectiveDef + 3) {
+          let score = (dst.r * 2) - effectiveDef - (dist * 0.06);
+          if (dst.faction === FACTION.PLAYER) score += 18; // Prioritize player
+          if (dst.shielded) score += 10;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = { src, dst };
+          }
         }
-        new Phaser.Game({
-            type: Phaser.CANVAS,
-            width: 1920,
-            height: 1080,
-            parent: "game",
-            scale: {
-                mode: Phaser.Scale.FIT,
-                autoCenter: Phaser.Scale.CENTER_BOTH,
-                parent: "game-container",
-            },
-            physics: {
-                default: "arcade",
-                arcade: { gravity: { y: 1000 } }
-            },
-            scene: GamePlayScene
-        });
-    </script>
-</body>
+      }
+    }
 
+    if (bestMove) {
+      launchFleet(bestMove.src, bestMove.dst);
+    } else if (enemyPlanets.length > 1) {
+      // Reinforce front-line or largest planet
+      const richest = enemyPlanets.reduce((a, b) => a.ships > b.ships ? a : b);
+      if (richest.ships > richest.maxShips * 0.8) {
+        const nearestTarget = targets.reduce((a, b) => {
+          const da = Math.hypot(a.x - richest.x, a.y - richest.y);
+          const db = Math.hypot(b.x - richest.x, b.y - richest.y);
+          return da < db ? a : b;
+        });
+        launchFleet(richest, nearestTarget);
+      }
+    }
+  }
+
+  function update(dt) {
+    if (gameState !== 'playing') return;
+
+    // Update planets
+    for (const p of planets) {
+      if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 3);
+      if (p.faction !== FACTION.NEUTRAL && p.ships < p.maxShips) {
+        p.ships = Math.min(p.maxShips, p.ships + p.genRate * dt);
+      }
+    }
+
+    // Update fleets
+    for (let i = fleets.length - 1; i >= 0; i--) {
+      const f = fleets[i];
+      const dx = f.target.x - f.x;
+      const dy = f.target.y - f.y;
+      const dist = Math.hypot(dx, dy);
+      f.angle = Math.atan2(dy, dx);
+
+      // Check speed-boost nebula
+      let speedMult = 1;
+      for (const neb of nebulae) {
+        if (Math.hypot(f.x - neb.x, f.y - neb.y) < neb.r) {
+          speedMult = 2.0;
+          break;
+        }
+      }
+
+      const step = f.speed * speedMult * dt;
+      if (dist <= f.target.r + step) {
+        // Arrived at target
+        const target = f.target;
+        if (target.faction === f.faction) {
+          target.ships = Math.min(target.maxShips * 1.5, target.ships + f.ships);
+          target.pulse = 0.6;
+        } else {
+          const defenseMult = target.shielded ? 1.45 : 1.0;
+          const effectiveAttack = f.ships / defenseMult;
+          if (effectiveAttack > target.ships) {
+            target.ships = Math.max(1, Math.round((effectiveAttack - target.ships) * defenseMult));
+            target.faction = f.faction;
+            target.pulse = 1.2;
+            selectedPlanets.delete(target);
+            spawnParticles(target.x, target.y, COLORS[f.faction].main, 18, 120);
+            playSFX('capture');
+          } else {
+            target.ships = Math.max(0, target.ships - effectiveAttack);
+            target.pulse = 0.5;
+            spawnParticles(f.x, f.y, COLORS[f.faction].main, 8, 70);
+            playSFX('clash');
+          }
+        }
+        fleets.splice(i, 1);
+      } else {
+        f.x += Math.cos(f.angle) * step;
+        f.y += Math.sin(f.angle) * step;
+      }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.96;
+      pt.vy *= 0.96;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    updateAI(dt);
+    updateHUD();
+    checkWinLoss();
+  }
+
+  function updateHUD() {
+    let youTotal = 0;
+    let enemyTotal = 0;
+    for (const p of planets) {
+      if (p.faction === FACTION.PLAYER) youTotal += Math.floor(p.ships);
+      else if (p.faction === FACTION.ENEMY) enemyTotal += Math.floor(p.ships);
+    }
+    for (const f of fleets) {
+      if (f.faction === FACTION.PLAYER) youTotal += f.ships;
+      else if (f.faction === FACTION.ENEMY) enemyTotal += f.ships;
+    }
+
+    youCountEl.textContent = youTotal;
+    enemyCountEl.textContent = enemyTotal;
+    const sum = youTotal + enemyTotal;
+    const youPct = sum > 0 ? (youTotal / sum) * 100 : 50;
+    powerYouEl.style.width = `${youPct}%`;
+    powerEnemyEl.style.width = `${100 - youPct}%`;
+  }
+
+  function checkWinLoss() {
+    const playerPlanets = planets.filter(p => p.faction === FACTION.PLAYER).length;
+    const enemyPlanets = planets.filter(p => p.faction === FACTION.ENEMY).length;
+    const playerFleets = fleets.filter(f => f.faction === FACTION.PLAYER).length;
+    const enemyFleets = fleets.filter(f => f.faction === FACTION.ENEMY).length;
+
+    if (enemyPlanets === 0 && enemyFleets === 0) {
+      gameState = 'victory';
+      playSFX('victory');
+      showModal(
+        `SECTOR ${sector} CONQUERED`,
+        `Your starfleet has secured Sector ${sector}. Ready to warp to Sector ${sector + 1}?`,
+        `Next Sector (${sector + 1})`,
+        false
+      );
+    } else if (playerPlanets === 0 && playerFleets === 0) {
+      gameState = 'defeat';
+      playSFX('defeat');
+      showModal(
+        'FLEET DESTROYED',
+        `Enemy forces overwhelmed your fleet in Sector ${sector}. Regroup and strike again!`,
+        'Retry Sector',
+        false
+      );
+    }
+  }
+
+  function showModal(title, desc, btnText, showLegend) {
+    modalTitle.textContent = title;
+    modalDesc.textContent = desc;
+    modalActionBtn.textContent = btnText;
+    modalLegend.style.display = showLegend ? 'grid' : 'none';
+    overlay.classList.remove('hidden');
+  }
+
+  function draw(now) {
+    ctx.clearRect(0, 0, width, height);
+
+    // Deep space background
+    const bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.75);
+    bgGrad.addColorStop(0, '#0b132b');
+    bgGrad.addColorStop(1, '#040711');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Stars
+    const t = now * 0.001;
+    for (const s of stars) {
+      const a = s.alpha * (0.65 + 0.35 * Math.sin(t * s.twinkleSpeed + s.x));
+      ctx.fillStyle = `rgba(226, 232, 240, ${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Speed-Boost Nebulae
+    for (const neb of nebulae) {
+      const pulse = 1 + 0.04 * Math.sin(t * 1.5 + neb.phase);
+      const grad = ctx.createRadialGradient(neb.x, neb.y, 0, neb.x, neb.y, neb.r * pulse);
+      grad.addColorStop(0, 'rgba(168, 85, 247, 0.28)');
+      grad.addColorStop(0.6, 'rgba(139, 92, 246, 0.12)');
+      grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(neb.x, neb.y, neb.r * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(neb.x, neb.y, neb.r * 0.85, t * 0.2, t * 0.2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Dragging tether lines
+    if (isDragging && dragMode === 'tether') {
+      const targetX = hoveredPlanet ? hoveredPlanet.x : dragCurrent.x;
+      const targetY = hoveredPlanet ? hoveredPlanet.y : dragCurrent.y;
+      for (const p of selectedPlanets) {
+        if (p === hoveredPlanet) continue;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.7)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.lineDashOffset = -t * 40;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Planets
+    for (const p of planets) {
+      const col = COLORS[p.faction];
+      const isSelected = selectedPlanets.has(p);
+      const isHovered = hoveredPlanet === p;
+      const scale = 1 + p.pulse * 0.08;
+      const r = p.r * scale;
+
+      // Outer glow
+      const glowGrad = ctx.createRadialGradient(p.x, p.y, r * 0.5, p.x, p.y, r * 1.9);
+      glowGrad.addColorStop(0, col.glow);
+      glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Selection ring
+      if (isSelected || isHovered) {
+        ctx.strokeStyle = isSelected ? '#00f0ff' : 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Shielded Fortress ring
+      if (p.shielded) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 5]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 3.5, t * 0.6, t * 0.6 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Planet body
+      const bodyGrad = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
+      bodyGrad.addColorStop(0, col.main);
+      bodyGrad.addColorStop(1, col.dark);
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = col.main;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Ship count
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.max(12, Math.round(r * 0.52))}px "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(Math.floor(p.ships), p.x, p.y + 1);
+    }
+
+    // Fleets
+    for (const f of fleets) {
+      const col = COLORS[f.faction].main;
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.angle);
+
+      // Triangle starfighter
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(9, 0);
+      ctx.lineTo(-6, -5);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+
+      // Fleet count label
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.ships, f.x, f.y - 11);
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Selection Box
+    if (isDragging && dragMode === 'box') {
+      const x = Math.min(dragStart.x, dragCurrent.x);
+      const y = Math.min(dragStart.y, dragCurrent.y);
+      const w = Math.abs(dragCurrent.x - dragStart.x);
+      const h = Math.abs(dragCurrent.y - dragStart.y);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.1)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  // Input Helpers
+  function getPlanetAt(x, y) {
+    for (const p of planets) {
+      if (Math.hypot(p.x - x, p.y - y) <= p.r + 10) return p;
+    }
+    return null;
+  }
+
+  function getPointerPos(e) {
+    if (e.touches && e.touches.length > 0) {
+      return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  function handlePointerDown(e) {
+    if (gameState !== 'playing') return;
+    initAudio();
+    const pos = getPointerPos(e);
+    dragStart = pos;
+    dragCurrent = pos;
+    isDragging = true;
+
+    const hit = getPlanetAt(pos.x, pos.y);
+    if (hit && hit.faction === FACTION.PLAYER) {
+      if (!selectedPlanets.has(hit)) {
+        if (!e.shiftKey) selectedPlanets.clear();
+        selectedPlanets.add(hit);
+      }
+      dragMode = 'tether';
+    } else if (hit && selectedPlanets.size > 0) {
+      // Click-target launch
+      for (const src of selectedPlanets) {
+        launchFleet(src, hit);
+      }
+      isDragging = false;
+      dragMode = null;
+    } else {
+      if (!e.shiftKey) selectedPlanets.clear();
+      dragMode = 'box';
+    }
+  }
+
+  function handlePointerMove(e) {
+    const pos = getPointerPos(e);
+    dragCurrent = pos;
+    hoveredPlanet = getPlanetAt(pos.x, pos.y);
+  }
+
+  function handlePointerUp(e) {
+    if (!isDragging) return;
+    const pos = dragCurrent;
+    const distMoved = Math.hypot(pos.x - dragStart.x, pos.y - dragStart.y);
+
+    if (dragMode === 'tether') {
+      const target = getPlanetAt(pos.x, pos.y);
+      if (target && distMoved > 12) {
+        for (const src of selectedPlanets) {
+          launchFleet(src, target);
+        }
+      }
+    } else if (dragMode === 'box' && distMoved > 10) {
+      const minX = Math.min(dragStart.x, pos.x);
+      const maxX = Math.max(dragStart.x, pos.x);
+      const minY = Math.min(dragStart.y, pos.y);
+      const maxY = Math.max(dragStart.y, pos.y);
+      for (const p of planets) {
+        if (p.faction === FACTION.PLAYER && p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY) {
+          selectedPlanets.add(p);
+        }
+      }
+    }
+
+    isDragging = false;
+    dragMode = null;
+  }
+
+  // Event Listeners
+  window.addEventListener('resize', resize);
+  canvas.addEventListener('mousedown', handlePointerDown);
+  window.addEventListener('mousemove', handlePointerMove);
+  window.addEventListener('mouseup', handlePointerUp);
+
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handlePointerDown(e); }, { passive: false });
+  window.addEventListener('touchmove', (e) => { if (isDragging) e.preventDefault(); handlePointerMove(e); }, { passive: false });
+  window.addEventListener('touchend', handlePointerUp);
+
+  selectAllBtn.addEventListener('click', () => {
+    initAudio();
+    selectedPlanets.clear();
+    for (const p of planets) {
+      if (p.faction === FACTION.PLAYER) selectedPlanets.add(p);
+    }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+  });
+
+  restartBtn.addEventListener('click', () => {
+    initAudio();
+    generateSector(sector);
+    gameState = 'playing';
+    overlay.classList.add('hidden');
+  });
+
+  modalActionBtn.addEventListener('click', () => {
+    initAudio();
+    if (gameState === 'victory') {
+      sector++;
+    }
+    generateSector(sector);
+    gameState = 'playing';
+    overlay.classList.add('hidden');
+  });
+
+  // Initialize
+  resize();
+  generateSector(sector);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
 </html>

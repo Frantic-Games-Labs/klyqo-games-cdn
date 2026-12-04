@@ -1,372 +1,1441 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Astray: Neon Labyrinth</title>
+<style>
+  :root {
+    --cyan: #00f3ff;
+    --magenta: #ff00aa;
+    --amber: #ffaa00;
+    --emerald: #00ff88;
+    --red: #ff3355;
+    --bg: #05050a;
+    --panel: rgba(10, 12, 22, 0.78);
+    --border: rgba(0, 243, 255, 0.35);
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: #e6f7ff;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
 
-    <head>
-    
-        <script src='Box2dWeb.min.js'></script>
-        <script src="Three.js"></script>
-        <script src="keyboard.js"></script>
-        <script src="jquery.js"></script>
-        <script src="maze.js"></script>
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    z-index: 10;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .hud-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.12);
+    pointer-events: auto;
+  }
+  .hud-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    opacity: 0.85;
+    margin-bottom: 4px;
+  }
+  .hud-stats {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .keys-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    min-height: 20px;
+    align-items: center;
+  }
+  .key-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .hud-controls-top {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .icon-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.15s ease;
+    text-transform: uppercase;
+  }
+  .icon-btn:hover {
+    background: rgba(0, 243, 255, 0.15);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+  }
+  .icon-btn.muted {
+    color: #8899aa;
+    border-color: rgba(136, 153, 170, 0.35);
+  }
 
-        <script>
+  /* Minimap */
+  #minimapWrap {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 11;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.15);
+    pointer-events: none;
+  }
+  #minimap {
+    display: block;
+    border-radius: 6px;
+  }
 
-            var camera         = undefined, 
-                scene          = undefined, 
-                renderer       = undefined, 
-                light          = undefined,
-                mouseX         = undefined, 
-                mouseY         = undefined,
-                maze           = undefined, 
-                mazeMesh       = undefined,
-                mazeDimension  = 11,
-                planeMesh      = undefined,
-                ballMesh       = undefined,
-                ballRadius     = 0.25,
-                keyAxis        = [0, 0],
-                ironTexture    = THREE.ImageUtils.loadTexture('/ball.png'),
-                planeTexture   = THREE.ImageUtils.loadTexture('/concrete.png'),
-                brickTexture   = THREE.ImageUtils.loadTexture('/brick.png'),
-                gameState      = undefined,
+  /* Sonar Bar */
+  .sonar-wrap {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #9ad8e8;
+  }
+  .sonar-bar-bg {
+    width: 90px;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .sonar-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    transition: width 0.08s linear;
+  }
 
-            // Box2D shortcuts
-                b2World        = Box2D.Dynamics.b2World,
-                b2FixtureDef   = Box2D.Dynamics.b2FixtureDef,
-                b2BodyDef      = Box2D.Dynamics.b2BodyDef,
-                b2Body		   = Box2D.Dynamics.b2Body,
-                b2CircleShape  = Box2D.Collision.Shapes.b2CircleShape,
-                b2PolygonShape = Box2D.Collision.Shapes.b2PolygonShape,
-                b2Settings     = Box2D.Common.b2Settings,
-                b2Vec2         = Box2D.Common.Math.b2Vec2,
+  /* Touch Controls */
+  #touchControls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 20px;
+  }
+  @media (pointer: coarse), (max-width: 900px) {
+    #touchControls { display: flex; }
+  }
+  .dpad {
+    position: relative;
+    width: 136px;
+    height: 136px;
+    pointer-events: auto;
+  }
+  .dpad-btn {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    background: rgba(10, 15, 28, 0.72);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    border-radius: 10px;
+    color: var(--cyan);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    touch-action: none;
+  }
+  .dpad-btn:active, .dpad-btn.active {
+    background: rgba(0, 243, 255, 0.3);
+    box-shadow: 0 0 14px var(--cyan);
+  }
+  .dpad-up { top: 0; left: 46px; }
+  .dpad-down { bottom: 0; left: 46px; }
+  .dpad-left { top: 46px; left: 0; }
+  .dpad-right { top: 46px; right: 0; }
 
-            // Box2D world variables 
-                wWorld         = undefined,
-                wBall          = undefined;
+  .touch-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: auto;
+  }
+  #pulseTouchBtn {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,243,255,0.28), rgba(10,15,28,0.85));
+    border: 2px solid var(--cyan);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.35);
+    touch-action: none;
+  }
+  #pulseTouchBtn:active {
+    transform: scale(0.94);
+    box-shadow: 0 0 28px var(--cyan);
+  }
 
-            
-            function createPhysicsWorld() {
-                // Create the world object.
-                wWorld = new b2World(new b2Vec2(0, 0), true);
+  /* Toast notification */
+  #toast {
+    position: fixed;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(8, 12, 24, 0.9);
+    border: 1px solid var(--cyan);
+    color: #fff;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 25;
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 
-                // Create the ball.
-                var bodyDef = new b2BodyDef();
-                bodyDef.type = b2Body.b2_dynamicBody;
-                bodyDef.position.Set(1, 1);
-                wBall = wWorld.CreateBody(bodyDef);
-                var fixDef = new b2FixtureDef();
-                fixDef.density = 1.0;
-                fixDef.friction = 0.0;
-                fixDef.restitution = 0.25;
-                fixDef.shape = new b2CircleShape(ballRadius);
-                wBall.CreateFixture(fixDef);
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 6, 14, 0.86);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    max-width: 480px;
+    width: 100%;
+    background: linear-gradient(160deg, rgba(14, 18, 34, 0.96), rgba(6, 8, 18, 0.98));
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    border-radius: 16px;
+    padding: 28px 26px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0, 243, 255, 0.2), inset 0 0 24px rgba(255, 0, 170, 0.08);
+  }
+  .modal h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--cyan), #fff, var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .modal .subtitle {
+    font-size: 13px;
+    color: #9bb8cc;
+    margin-bottom: 18px;
+    letter-spacing: 1px;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    text-align: left;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: #cfe8f5;
+  }
+  .controls-grid b { color: var(--cyan); }
+  .btn-primary {
+    background: linear-gradient(90deg, #00c8ff, #0077ff);
+    border: none;
+    color: #020812;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 13px 28px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(0, 200, 255, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    margin: 4px;
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 30px rgba(0, 200, 255, 0.7);
+  }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    color: var(--cyan);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 12px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 4px;
+  }
+  .stars {
+    font-size: 36px;
+    letter-spacing: 6px;
+    margin: 10px 0;
+    color: #334;
+  }
+  .stars .lit {
+    color: var(--amber);
+    text-shadow: 0 0 16px rgba(255, 170, 0, 0.8);
+  }
+  .level-summary {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(0,0,0,0.35);
+    border-radius: 10px;
+    padding: 12px;
+    margin: 14px 0 20px;
+    font-size: 13px;
+  }
+  .level-summary div span {
+    display: block;
+    font-size: 11px;
+    color: #88aabb;
+    text-transform: uppercase;
+  }
+  .level-summary div strong {
+    font-size: 18px;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
 
-                // Create the maze.
-                bodyDef.type = b2Body.b2_staticBody;
-                fixDef.shape = new b2PolygonShape();
-                fixDef.shape.SetAsBox(0.5, 0.5);
-                for (var i = 0; i < maze.dimension; i++) {
-                    for (var j = 0; j < maze.dimension; j++) {
-                        if (maze[i][j]) {
-                            bodyDef.position.x = i;
-                            bodyDef.position.y = j;
-                            wWorld.CreateBody(bodyDef).CreateFixture(fixDef);
-                        }
-                    }
-                }
-            }
-            
-            
-            function generate_maze_mesh(field) {
-                var dummy = new THREE.Geometry();
-                for (var i = 0; i < field.dimension; i++) {
-                    for (var j = 0; j < field.dimension; j++) {
-                        if (field[i][j]) {
-                            var geometry = new THREE.CubeGeometry(1,1,1,1,1,1);
-                            var mesh_ij = new THREE.Mesh(geometry);
-                            mesh_ij.position.x = i;
-                            mesh_ij.position.y = j;
-                            mesh_ij.position.z = 0.5;
-                            THREE.GeometryUtils.merge(dummy, mesh_ij);
-                        }
-                    }
-                }
-                var material = new THREE.MeshPhongMaterial({map: brickTexture});
-                var mesh = new THREE.Mesh(dummy, material)
-                return mesh;
-            }
+<canvas id="gameCanvas"></canvas>
 
-
-            function createRenderWorld() {
-
-                // Create the scene object.
-                scene = new THREE.Scene();
-
-                // Add the light.
-                light= new THREE.PointLight(0xffffff, 1);
-                light.position.set(1, 1, 1.3);
-                scene.add(light);
-                
-                // Add the ball.
-                g = new THREE.SphereGeometry(ballRadius, 32, 16);
-                m = new THREE.MeshPhongMaterial({map:ironTexture});
-                ballMesh = new THREE.Mesh(g, m);
-                ballMesh.position.set(1, 1, ballRadius);
-                scene.add(ballMesh);
-
-                // Add the camera.
-                var aspect = window.innerWidth/window.innerHeight;
-                camera = new THREE.PerspectiveCamera(60, aspect, 1, 1000);
-                camera.position.set(1, 1, 5);
-                scene.add(camera);
-
-                // Add the maze.
-                mazeMesh = generate_maze_mesh(maze);
-                scene.add(mazeMesh);
-
-                // Add the ground.
-                g = new THREE.PlaneGeometry(mazeDimension*10, mazeDimension*10, mazeDimension, mazeDimension);
-                planeTexture.wrapS = planeTexture.wrapT = THREE.RepeatWrapping;
-                planeTexture.repeat.set(mazeDimension*5, mazeDimension*5);
-                m = new THREE.MeshPhongMaterial({map:planeTexture});
-                planeMesh = new THREE.Mesh(g, m);
-                planeMesh.position.set((mazeDimension-1)/2, (mazeDimension-1)/2, 0);
-                planeMesh.rotation.set(Math.PI/2, 0, 0);
-                scene.add(planeMesh);                
-
-            }
-
-
-            function updatePhysicsWorld() {
-
-                // Apply "friction". 
-                var lv = wBall.GetLinearVelocity();
-                lv.Multiply(0.95);
-                wBall.SetLinearVelocity(lv);
-                
-                // Apply user-directed force.
-                var f = new b2Vec2(keyAxis[0]*wBall.GetMass()*0.25, keyAxis[1]*wBall.GetMass()*0.25);
-                wBall.ApplyImpulse(f, wBall.GetPosition());          
-                keyAxis = [0,0];
-
-                // Take a time step.
-                wWorld.Step(1/60, 8, 3);
-            }
-            
-
-            function updateRenderWorld() {
-
-                // Update ball position.
-                var stepX = wBall.GetPosition().x - ballMesh.position.x;
-                var stepY = wBall.GetPosition().y - ballMesh.position.y;
-                ballMesh.position.x += stepX;
-                ballMesh.position.y += stepY;
-
-                // Update ball rotation.
-                var tempMat = new THREE.Matrix4();
-                tempMat.makeRotationAxis(new THREE.Vector3(0,1,0), stepX/ballRadius);
-                tempMat.multiplySelf(ballMesh.matrix);
-                ballMesh.matrix = tempMat;
-                tempMat = new THREE.Matrix4();
-                tempMat.makeRotationAxis(new THREE.Vector3(1,0,0), -stepY/ballRadius);
-                tempMat.multiplySelf(ballMesh.matrix);
-                ballMesh.matrix = tempMat;
-                ballMesh.rotation.getRotationFromMatrix(ballMesh.matrix);
-                
-                // Update camera and light positions.
-                camera.position.x += (ballMesh.position.x - camera.position.x) * 0.1;
-                camera.position.y += (ballMesh.position.y - camera.position.y) * 0.1;
-                camera.position.z += (5 - camera.position.z) * 0.1;
-                light.position.x = camera.position.x;
-                light.position.y = camera.position.y;
-                light.position.z = camera.position.z - 3.7;
-            }
-
-
-            function gameLoop() {
-            
-                switch(gameState) {
-                
-                    case 'initialize':
-                        maze = generateSquareMaze(mazeDimension);
-                        maze[mazeDimension-1][mazeDimension-2] = false;
-                        createPhysicsWorld();
-                        createRenderWorld();
-                        camera.position.set(1, 1, 5);
-                        light.position.set(1, 1, 1.3);
-                        light.intensity = 0;
-                        var level = Math.floor((mazeDimension-1)/2 - 4);
-                        $('#level').html('Level ' + level);
-                        gameState = 'fade in';
-                        break;
-                        
-                    case 'fade in':
-                        light.intensity += 0.1 * (1.0 - light.intensity);
-                        renderer.render(scene, camera);
-                        if (Math.abs(light.intensity - 1.0) < 0.05) {
-                            light.intensity = 1.0;
-                            gameState = 'play'
-                        }
-                        break;
-
-                    case 'play':
-                        updatePhysicsWorld();
-                        updateRenderWorld();
-                        renderer.render(scene, camera);
-
-                        // Check for victory.
-                        var mazeX = Math.floor(ballMesh.position.x + 0.5);
-                        var mazeY = Math.floor(ballMesh.position.y + 0.5);
-                        if (mazeX == mazeDimension && mazeY == mazeDimension - 2) { 
-                            mazeDimension += 2;
-                            gameState = 'fade out';
-                        }
-                        break;
-                
-                    case 'fade out':
-                        updatePhysicsWorld();
-                        updateRenderWorld();
-                        light.intensity += 0.1 * (0.0 - light.intensity);
-                        renderer.render(scene, camera);
-                        if (Math.abs(light.intensity - 0.0) < 0.1) {
-                            light.intensity = 0.0;
-                            renderer.render(scene, camera);
-                            gameState = 'initialize'
-                        }
-                        break;
-                        
-                }
-            
-                requestAnimationFrame(gameLoop);
-
-            }
-
-
-            function onResize() {
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                camera.aspect = window.innerWidth/window.innerHeight;
-                camera.updateProjectionMatrix();
-            }
-            
-
-            function onMoveKey(axis) {
-                keyAxis = axis.slice(0);
-            }
-
-            
-            jQuery.fn.centerv = function () {
-                wh = window.innerHeight;
-                h = this.outerHeight();
-                this.css("position", "absolute");
-                this.css("top", Math.max(0, (wh - h)/2) + "px");
-                return this;
-            }            
-
-            
-            jQuery.fn.centerh = function () {
-                ww = window.innerWidth;
-                w = this.outerWidth();
-                this.css("position", "absolute");
-                this.css("left", Math.max(0, (ww - w)/2) + "px");
-                return this;
-            }            
-
-            
-            jQuery.fn.center = function () {
-                this.centerv();
-                this.centerh();
-                return this;
-            }            
-
-            
-            $(document).ready(function() {
-
-                // Prepare the instructions.
-                $('#instructions').center();
-                $('#instructions').hide();
-                KeyboardJS.bind.key('i', function(){$('#instructions').show()}, 
-                                         function(){$('#instructions').hide()});
-    
-                // Create the renderer.
-                renderer = new THREE.WebGLRenderer();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                document.body.appendChild(renderer.domElement);
-
-                // Bind keyboard and resize events.
-                KeyboardJS.bind.axis('left', 'right', 'down', 'up', onMoveKey);
-                KeyboardJS.bind.axis('h', 'l', 'j', 'k', onMoveKey);
-                $(window).resize(onResize);
-                
-
-                // Set the initial game state.
-                gameState = 'initialize';
-                
-                // Start the game loop.
-                requestAnimationFrame(gameLoop);
-
-            })
-            
-            
-
-        </script>
-    
-        <style>
-        
-            body {
-                background: black;
-                margin: 0;
-                padding: 0;
-                font-family: 'Helvetica';
-            }
-            
-            #instructions {
-                background-color: rgba(0,0,0,0.75);
-                color: white;
-                text-align: center;
-                padding: 32px;
-                margin: 0px;
-                display: inline;
-                border: 2px solid white;
-            }
-
-            #help {
-                position: absolute;
-                left: 0px;
-                bottom: 0px;
-                padding: 4px;
-                color: white;   
-            }
-
-            #level {
-                position: absolute;
-                left: 0px;
-                top: 0px;
-                padding: 4px;
-                color: yellow;   
-                font-weight: bold;
-            }
-
-        </style>
-        
-    </head>
-    
-    <body>
-    
-    <div id='instructions'>
-        How to play Astray:
-        <br><br>
-        Use the arrow keys to move the ball and find the exit to the maze.
-        <br><br>
-        Vim trainees: h, j, k, l
+<div id="hud">
+  <div class="hud-top">
+    <div class="hud-card">
+      <div class="hud-title" id="levelLabel">SECTOR 01 // NEON ENTRY</div>
+      <div class="hud-stats">
+        <div class="stat-item">⏱ <span id="timerText">00:00</span> <span style="font-size:11px;opacity:0.65" id="parText">/ PAR 00:45</span></div>
+        <div class="stat-item">🛡 <span id="shieldText">3</span></div>
+      </div>
+      <div class="sonar-wrap">
+        <span>SONAR [SPACE]</span>
+        <div class="sonar-bar-bg"><div class="sonar-bar-fill" id="sonarBar"></div></div>
+      </div>
+      <div class="keys-row" id="keysRow"></div>
     </div>
-    
-    <div id='help'>
-        Hold down the 'I' key for instructions.
-    </div>
 
-    <div id='level'>
-        Level 1
+    <div class="hud-controls-top" style="margin-right: 156px;">
+      <button class="icon-btn" id="muteBtn" title="Toggle Sound (M)">🔊 SFX</button>
+      <button class="icon-btn" id="restartBtn" title="Restart Sector (R)">↻</button>
     </div>
-    
-    </body>
+  </div>
+</div>
 
+<div id="minimapWrap">
+  <canvas id="minimap" width="136" height="136"></canvas>
+</div>
+
+<div id="touchControls">
+  <div class="dpad">
+    <button class="dpad-btn dpad-up" data-dir="up">▲</button>
+    <button class="dpad-btn dpad-down" data-dir="down">▼</button>
+    <button class="dpad-btn dpad-left" data-dir="left">◀</button>
+    <button class="dpad-btn dpad-right" data-dir="right">▶</button>
+  </div>
+  <div class="touch-right">
+    <button id="pulseTouchBtn">PULSE</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Start Overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="modal">
+    <h1>ASTRAY</h1>
+    <div class="subtitle">NEON LABYRINTH // FIRST-PERSON SONAR EXPLORER</div>
+    <div class="controls-grid">
+      <div><b>WASD / Arrows</b> Move &amp; Turn</div>
+      <div><b>Mouse / Drag</b> Look Around</div>
+      <div><b>Space / Pulse</b> Sonar Wave</div>
+      <div><b>M / R</b> Mute / Restart</div>
+    </div>
+    <p style="font-size:13px;color:#b0cce0;line-height:1.5;margin:0 0 20px;">
+      Navigate the dark neon sectors. Use your <b>Sonar Pulse</b> to reveal hidden walls, matching <b>Energy Keys</b>, <b>Laser Gates</b>, <b>Teleport Pads</b>, and patrolling <b>Sentinels</b>.
+    </p>
+    <button class="btn-primary" id="startBtn">ENTER LABYRINTH</button>
+  </div>
+</div>
+
+<!-- Level Complete Overlay -->
+<div class="overlay hidden" id="winOverlay">
+  <div class="modal">
+    <h1 id="winTitle">SECTOR CLEARED</h1>
+    <div class="subtitle" id="winSubtitle">SIGNAL LOCKED // EXIT REACHED</div>
+    <div class="stars" id="starsDisplay">★★★</div>
+    <div class="level-summary">
+      <div><span>Time</span><strong id="winTime">00:00</strong></div>
+      <div><span>Par Time</span><strong id="winPar">00:45</strong></div>
+      <div><span>Shields</span><strong id="winShields">3/3</strong></div>
+    </div>
+    <button class="btn-secondary" id="replayBtn">REPLAY</button>
+    <button class="btn-primary" id="nextBtn">NEXT SECTOR</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // AUDIO ENGINE (Procedural Web Audio API)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.lastStep = 0;
+    }
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+    playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+    footstep() {
+      const now = performance.now();
+      if (now - this.lastStep < 320) return;
+      this.lastStep = now;
+      this.playTone(95 + Math.random() * 25, 'triangle', 0.06, 0.05, 45);
+    }
+    sonar() {
+      this.playTone(520, 'sine', 0.55, 0.16, 180);
+      setTimeout(() => this.playTone(1040, 'sine', 0.4, 0.07, 420), 60);
+    }
+    keyPickup() {
+      this.playTone(587.33, 'sine', 0.12, 0.14);
+      setTimeout(() => this.playTone(880, 'sine', 0.18, 0.14), 80);
+      setTimeout(() => this.playTone(1174.66, 'triangle', 0.25, 0.12), 160);
+    }
+    gateOpen() {
+      this.playTone(320, 'sawtooth', 0.28, 0.1, 90);
+      setTimeout(() => this.playTone(640, 'sine', 0.22, 0.1, 920), 90);
+    }
+    teleport() {
+      this.playTone(220, 'sine', 0.35, 0.15, 1200);
+      setTimeout(() => this.playTone(880, 'triangle', 0.25, 0.1, 330), 120);
+    }
+    hit() {
+      this.playTone(150, 'sawtooth', 0.3, 0.18, 55);
+      this.playTone(110, 'square', 0.25, 0.12, 40);
+    }
+    win() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        setTimeout(() => this.playTone(n, 'triangle', 0.35, 0.14), i * 100);
+      });
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  // =========================================================================
+  // LEVEL DEFINITIONS
+  // Legend:
+  // '#' = Wall (Cyan/Blue/Magenta based on sector)
+  // '.' = Empty
+  // 'S' = Player Start
+  // 'E' = Exit Portal
+  // 'k','m','c' = Keys (Amber, Magenta, Cyan)
+  // 'K','M','C' = Laser Gates (Amber, Magenta, Cyan)
+  // '1','2' = Teleport Pad Pair A / Pair B
+  // 'D' = Sentinel Drone
+  // =========================================================================
+  const LEVELS = [
+    {
+      name: 'SECTOR 01 // NEON ENTRY',
+      par: 35,
+      wallColor: [0, 243, 255],
+      accentColor: [255, 0, 170],
+      map: [
+        '###########',
+        '#S..#....E#',
+        '#.#.#.###.#',
+        '#.#...#...#',
+        '#.###.#.#.#',
+        '#...#...#.#',
+        '###.###.#.#',
+        '#k..#...#.#',
+        '#.#.#.###.#',
+        '#...K.....#',
+        '###########'
+      ]
+    },
+    {
+      name: 'SECTOR 02 // LASER LOCK',
+      par: 50,
+      wallColor: [120, 140, 255],
+      accentColor: [0, 255, 136],
+      map: [
+        '#############',
+        '#S..#...#..E#',
+        '#.#.#.#.#.#.#',
+        '#.#...#...#.#',
+        '#.###.###.#.#',
+        '#k..#...#.#.#',
+        '###.#.#.#.#.#',
+        '#...#.#K#...#',
+        '#.###.#.###.#',
+        '#.#m..#...M.#',
+        '#.#.#####.#.#',
+        '#.........#.#',
+        '#############'
+      ]
+    },
+    {
+      name: 'SECTOR 03 // WARP MATRIX',
+      par: 65,
+      wallColor: [255, 0, 170],
+      accentColor: [0, 243, 255],
+      map: [
+        '###############',
+        '#S..#.....#..E#',
+        '#.#.#.###.#.#.#',
+        '#.#...#1#...#.#',
+        '#.#####.#.###.#',
+        '#.....#.#...#.#',
+        '###.#.#.###.#.#',
+        '#k..#...#D..#.#',
+        '#.#####.#.###.#',
+        '#.#...#.#...#.#',
+        '#.#.#.#.###.#.#',
+        '#1..#K..#...#.#',
+        '#.#######.###.#',
+        '#.............#',
+        '###############'
+      ]
+    },
+    {
+      name: 'SECTOR 04 // SENTINEL GRID',
+      par: 80,
+      wallColor: [0, 255, 170],
+      accentColor: [255, 170, 0],
+      map: [
+        '#################',
+        '#S..#...#...#..E#',
+        '#.#.#.#.#.#.#.#.#',
+        '#.#...#...#...#.#',
+        '#.###.#####.###.#',
+        '#k..#...D...#..m#',
+        '###.###.#.###.###',
+        '#1..#...#...#..2#',
+        '#.#.#.#####.#.#.#',
+        '#.#...#...#...#.#',
+        '#.###.#.#.#.###.#',
+        '#...#K..#..M#...#',
+        '###.#.#####.#.###',
+        '#2..#...D...#..1#',
+        '#.###.#####.###.#',
+        '#...............#',
+        '#################'
+      ]
+    },
+    {
+      name: 'SECTOR 05 // CORE LABYRINTH',
+      par: 105,
+      wallColor: [255, 140, 0],
+      accentColor: [0, 243, 255],
+      map: [
+        '###################',
+        '#S..#.....#.....#E#',
+        '#.#.#.###.#.###.#.#',
+        '#.#...#k#...#m#...#',
+        '#.#####.#.###.###.#',
+        '#.....#.#...D...#.#',
+        '###.#.#.#######.#.#',
+        '#1..#...#..c..#.#.#',
+        '#.#######.###.#.#.#',
+        '#...D...#.#1#...#.#',
+        '###.###.#.#.#####.#',
+        '#...#K#...#...M...#',
+        '#.#.#.#######.###.#',
+        '#.#...#..2..#...#.#',
+        '#.###.#.###.###.#.#',
+        '#.#2..#...D...#C#.#',
+        '#.#.#########.#.#.#',
+        '#.............#...#',
+        '###################'
+      ]
+    }
+  ];
+
+  const KEY_META = {
+    k: { name: 'Amber Key', gate: 'K', color: '#ffaa00', rgb: [255, 170, 0] },
+    m: { name: 'Magenta Key', gate: 'M', color: '#ff00aa', rgb: [255, 0, 170] },
+    c: { name: 'Cyan Key', gate: 'C', color: '#00f3ff', rgb: [0, 243, 255] }
+  };
+
+  // =========================================================================
+  // GAME STATE
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const miniCanvas = document.getElementById('minimap');
+  const miniCtx = miniCanvas.getContext('2d');
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const state = {
+    running: false,
+    levelIdx: 0,
+    grid: [],
+    rows: 0,
+    cols: 0,
+    discovered: [],
+    player: { x: 1.5, y: 1.5, dir: 0, pitch: 0, shields: 3, keys: new Set(), invuln: 0, tpCooldown: 0 },
+    startPos: { x: 1.5, y: 1.5 },
+    sprites: [], // { type, x, y, color, rgb, keyChar, active, phase, vx, vy }
+    teleporters: {}, // '1': [{x,y}, {x,y}]
+    sonar: { active: false, radius: 0, maxRadius: 12, timer: 0, cooldown: 0, maxCooldown: 3.5 },
+    time: 0,
+    flash: { color: '#fff', alpha: 0 }
+  };
+
+  // =========================================================================
+  // LEVEL LOADER
+  // =========================================================================
+  function loadLevel(idx) {
+    state.levelIdx = idx;
+    const lvl = LEVELS[idx];
+    state.rows = lvl.map.length;
+    state.cols = lvl.map[0].length;
+    state.grid = [];
+    state.discovered = [];
+    state.sprites = [];
+    state.teleporters = {};
+    state.player.keys = new Set();
+    state.player.shields = 3;
+    state.player.invuln = 0;
+    state.player.tpCooldown = 0;
+    state.sonar = { active: false, radius: 0, maxRadius: 12, timer: 0, cooldown: 0, maxCooldown: 3.5 };
+    state.time = 0;
+    state.flash.alpha = 0;
+
+    for (let r = 0; r < state.rows; r++) {
+      const row = [];
+      const discRow = [];
+      for (let c = 0; c < state.cols; c++) {
+        const ch = lvl.map[r][c];
+        discRow.push(false);
+        if (ch === '#') {
+          row.push('#');
+        } else if (ch === 'K' || ch === 'M' || ch === 'C') {
+          row.push(ch);
+        } else {
+          row.push('.');
+          const cx = c + 0.5;
+          const cy = r + 0.5;
+          if (ch === 'S') {
+            state.player.x = cx;
+            state.player.y = cy;
+            state.player.dir = 0;
+            state.startPos = { x: cx, y: cy };
+          } else if (ch === 'E') {
+            state.sprites.push({ type: 'exit', x: cx, y: cy, color: '#00ff88', rgb: [0, 255, 136], active: true });
+          } else if (KEY_META[ch]) {
+            const km = KEY_META[ch];
+            state.sprites.push({ type: 'key', keyChar: ch, gateChar: km.gate, x: cx, y: cy, color: km.color, rgb: km.rgb, active: true });
+          } else if (ch === '1' || ch === '2') {
+            if (!state.teleporters[ch]) state.teleporters[ch] = [];
+            state.teleporters[ch].push({ x: cx, y: cy });
+            state.sprites.push({ type: 'tp', tpId: ch, x: cx, y: cy, color: '#aa66ff', rgb: [170, 102, 255], active: true });
+          } else if (ch === 'D') {
+            state.sprites.push({
+              type: 'sentinel', x: cx, y: cy, homeX: cx, homeY: cy,
+              vx: (Math.random() < 0.5 ? 1 : -1) * 1.35, vy: 0,
+              color: '#ff3355', rgb: [255, 51, 85], active: true
+            });
+          }
+        }
+      }
+      state.grid.push(row);
+      state.discovered.push(discRow);
+    }
+
+    document.getElementById('levelLabel').textContent = lvl.name;
+    document.getElementById('parText').textContent = `/ PAR ${formatTime(lvl.par)}`;
+    updateHUD();
+  }
+
+  function formatTime(sec) {
+    const s = Math.floor(sec);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function updateHUD() {
+    document.getElementById('timerText').textContent = formatTime(state.time);
+    document.getElementById('shieldText').textContent = state.player.shields;
+    const sonarPct = Math.max(0, 1 - state.sonar.cooldown / state.sonar.maxCooldown) * 100;
+    document.getElementById('sonarBar').style.width = `${sonarPct}%`;
+
+    const keysRow = document.getElementById('keysRow');
+    keysRow.innerHTML = '';
+    state.player.keys.forEach(k => {
+      const km = KEY_META[k];
+      const badge = document.createElement('span');
+      badge.className = 'key-badge';
+      badge.style.background = `rgba(${km.rgb.join(',')}, 0.2)`;
+      badge.style.border = `1px solid ${km.color}`;
+      badge.style.color = km.color;
+      badge.textContent = `◆ ${km.name}`;
+      keysRow.appendChild(badge);
+    });
+  }
+
+  // =========================================================================
+  // INPUT HANDLING (Keyboard, Mouse PointerLock / Drag, Touch)
+  // =========================================================================
+  const keysDown = new Set();
+  window.addEventListener('keydown', (e) => {
+    keysDown.add(e.code);
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.running) triggerSonar();
+    } else if (e.code === 'KeyM') {
+      toggleMuteUI();
+    } else if (e.code === 'KeyR' && state.running) {
+      loadLevel(state.levelIdx);
+      showToast('SECTOR RESET');
+    }
+  });
+  window.addEventListener('keyup', (e) => keysDown.delete(e.code));
+
+  // Mouse look (Pointer Lock on click, or drag)
+  let isDragging = false;
+  let lastMouseX = 0;
+  canvas.addEventListener('click', () => {
+    if (state.running && document.pointerLockElement !== canvas && !('ontouchstart' in window)) {
+      canvas.requestPointerLock?.();
+    }
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!state.running) return;
+    if (document.pointerLockElement === canvas) {
+      state.player.dir += e.movementX * 0.0028;
+    } else if (isDragging) {
+      const dx = e.clientX - lastMouseX;
+      lastMouseX = e.clientX;
+      state.player.dir += dx * 0.005;
+    }
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    lastMouseX = e.clientX;
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  // Touch D-pad & swipe look
+  const touchDirs = { up: false, down: false, left: false, right: false };
+  document.querySelectorAll('.dpad-btn').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const setDir = (val) => (e) => {
+      e.preventDefault();
+      sfx.init();
+      touchDirs[dir] = val;
+      btn.classList.toggle('active', val);
+    };
+    btn.addEventListener('touchstart', setDir(true), { passive: false });
+    btn.addEventListener('touchend', setDir(false), { passive: false });
+    btn.addEventListener('touchcancel', setDir(false), { passive: false });
+  });
+
+  document.getElementById('pulseTouchBtn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    sfx.init();
+    if (state.running) triggerSonar();
+  }, { passive: false });
+
+  let lookTouchId = null;
+  let lookLastX = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    if (!state.running) return;
+    for (const t of e.changedTouches) {
+      if (t.clientX > W * 0.35 && lookTouchId === null) {
+        lookTouchId = t.identifier;
+        lookLastX = t.clientX;
+      }
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (!state.running) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookTouchId) {
+        const dx = t.clientX - lookLastX;
+        lookLastX = t.clientX;
+        state.player.dir += dx * 0.006;
+      }
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookTouchId) lookTouchId = null;
+    }
+  }, { passive: true });
+
+  // =========================================================================
+  // SONAR PULSE
+  // =========================================================================
+  function triggerSonar() {
+    if (state.sonar.cooldown > 0) return;
+    state.sonar.active = true;
+    state.sonar.radius = 0.2;
+    state.sonar.timer = 4.0;
+    state.sonar.cooldown = state.sonar.maxCooldown;
+    sfx.sonar();
+  }
+
+  // =========================================================================
+  // COLLISION & UPDATE
+  // =========================================================================
+  function isBlocked(x, y) {
+    const r = Math.floor(y);
+    const c = Math.floor(x);
+    if (r < 0 || r >= state.rows || c < 0 || c >= state.cols) return true;
+    const cell = state.grid[r][c];
+    return cell === '#' || cell === 'K' || cell === 'M' || cell === 'C';
+  }
+
+  function tryMove(dx, dy) {
+    const pad = 0.22;
+    const nx = state.player.x + dx;
+    const ny = state.player.y + dy;
+    if (!isBlocked(nx + Math.sign(dx) * pad, state.player.y) &&
+        !isBlocked(nx + Math.sign(dx) * pad, state.player.y + pad * 0.6) &&
+        !isBlocked(nx + Math.sign(dx) * pad, state.player.y - pad * 0.6)) {
+      state.player.x = nx;
+    }
+    if (!isBlocked(state.player.x, ny + Math.sign(dy) * pad) &&
+        !isBlocked(state.player.x + pad * 0.6, ny + Math.sign(dy) * pad) &&
+        !isBlocked(state.player.x - pad * 0.6, ny + Math.sign(dy) * pad)) {
+      state.player.y = ny;
+    }
+  }
+
+  function update(dt) {
+    if (!state.running) return;
+    state.time += dt;
+    if (state.player.invuln > 0) state.player.invuln -= dt;
+    if (state.player.tpCooldown > 0) state.player.tpCooldown -= dt;
+    if (state.flash.alpha > 0) state.flash.alpha = Math.max(0, state.flash.alpha - dt * 2.2);
+
+    // Sonar update
+    if (state.sonar.cooldown > 0) state.sonar.cooldown = Math.max(0, state.sonar.cooldown - dt);
+    if (state.sonar.active) {
+      state.sonar.radius = Math.min(state.sonar.maxRadius, state.sonar.radius + dt * 11.5);
+      state.sonar.timer -= dt;
+      if (state.sonar.timer <= 0) state.sonar.active = false;
+    }
+
+    // Movement
+    const moveSpeed = 3.3 * dt;
+    const rotSpeed = 2.4 * dt;
+    let moved = false;
+
+    if (keysDown.has('ArrowLeft') || touchDirs.left) state.player.dir -= rotSpeed;
+    if (keysDown.has('ArrowRight') || touchDirs.right) state.player.dir += rotSpeed;
+
+    const cos = Math.cos(state.player.dir);
+    const sin = Math.sin(state.player.dir);
+
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp') || touchDirs.up) {
+      tryMove(cos * moveSpeed, sin * moveSpeed);
+      moved = true;
+    }
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown') || touchDirs.down) {
+      tryMove(-cos * moveSpeed, -sin * moveSpeed);
+      moved = true;
+    }
+    if (keysDown.has('KeyA')) {
+      tryMove(sin * moveSpeed * 0.85, -cos * moveSpeed * 0.85);
+      moved = true;
+    }
+    if (keysDown.has('KeyD')) {
+      tryMove(-sin * moveSpeed * 0.85, cos * moveSpeed * 0.85);
+      moved = true;
+    }
+    if (moved) sfx.footstep();
+
+    // Unlock adjacent laser gates if player has matching key
+    const pr = Math.floor(state.player.y);
+    const pc = Math.floor(state.player.x);
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const rr = pr + dr, cc = pc + dc;
+        if (rr >= 0 && rr < state.rows && cc >= 0 && cc < state.cols) {
+          const cell = state.grid[rr][cc];
+          if (cell === 'K' || cell === 'M' || cell === 'C') {
+            const neededKey = cell.toLowerCase();
+            if (state.player.keys.has(neededKey)) {
+              state.grid[rr][cc] = '.';
+              sfx.gateOpen();
+              state.flash = { color: KEY_META[neededKey].color, alpha: 0.35 };
+              showToast(`${KEY_META[neededKey].name.replace('Key', 'Gate')} Unlocked!`);
+            }
+          }
+        }
+      }
+    }
+
+    // Discover nearby tiles for minimap
+    const discRad = state.sonar.active ? Math.ceil(state.sonar.radius) : 3;
+    for (let r = Math.max(0, pr - discRad); r <= Math.min(state.rows - 1, pr + discRad); r++) {
+      for (let c = Math.max(0, pc - discRad); c <= Math.min(state.cols - 1, pc + discRad); c++) {
+        const d = Math.hypot(c + 0.5 - state.player.x, r + 0.5 - state.player.y);
+        if (d <= discRad) state.discovered[r][c] = true;
+      }
+    }
+
+    // Update sprites (sentinels & pickups)
+    for (const sp of state.sprites) {
+      if (!sp.active) continue;
+
+      if (sp.type === 'sentinel') {
+        const nx = sp.x + sp.vx * dt;
+        const ny = sp.y + sp.vy * dt;
+        if (isBlocked(nx + Math.sign(sp.vx) * 0.3, sp.y)) {
+          sp.vx = -sp.vx;
+        } else {
+          sp.x = nx;
+        }
+        if (isBlocked(sp.x, ny + Math.sign(sp.vy) * 0.3)) {
+          sp.vy = -sp.vy;
+        } else {
+          sp.y = ny;
+        }
+      }
+
+      const dist = Math.hypot(sp.x - state.player.x, sp.y - state.player.y);
+      if (dist < 0.55) {
+        if (sp.type === 'key') {
+          sp.active = false;
+          state.player.keys.add(sp.keyChar);
+          sfx.keyPickup();
+          state.flash = { color: sp.color, alpha: 0.35 };
+          showToast(`Acquired ${KEY_META[sp.keyChar].name}`);
+        } else if (sp.type === 'tp' && state.player.tpCooldown <= 0) {
+          const pair = state.teleporters[sp.tpId];
+          if (pair && pair.length >= 2) {
+            const dest = (Math.hypot(pair[0].x - sp.x, pair[0].y - sp.y) < 0.2) ? pair[1] : pair[0];
+            state.player.x = dest.x;
+            state.player.y = dest.y;
+            state.player.tpCooldown = 1.6;
+            sfx.teleport();
+            state.flash = { color: '#aa66ff', alpha: 0.55 };
+            showToast('WARP COMPLETE');
+          }
+        } else if (sp.type === 'sentinel' && state.player.invuln <= 0) {
+          state.player.shields--;
+          state.player.invuln = 2.0;
+          sfx.hit();
+          state.flash = { color: '#ff3355', alpha: 0.65 };
+          if (state.player.shields <= 0) {
+            showToast('SHIELD DEPLETED // SECTOR RESET');
+            loadLevel(state.levelIdx);
+            return;
+          } else {
+            state.player.x = state.startPos.x;
+            state.player.y = state.startPos.y;
+            showToast('SENTINEL HIT! -1 SHIELD');
+          }
+        } else if (sp.type === 'exit') {
+          handleWin();
+          return;
+        }
+      }
+    }
+
+    updateHUD();
+  }
+
+  function handleWin() {
+    state.running = false;
+    document.exitPointerLock?.();
+    sfx.win();
+
+    const lvl = LEVELS[state.levelIdx];
+    let stars = 1;
+    if (state.time <= lvl.par) stars = 3;
+    else if (state.time <= lvl.par * 1.45) stars = 2;
+
+    const starsEl = document.getElementById('starsDisplay');
+    starsEl.innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'lit' : ''}">★</span>`).join('');
+    document.getElementById('winTime').textContent = formatTime(state.time);
+    document.getElementById('winPar').textContent = formatTime(lvl.par);
+    document.getElementById('winShields').textContent = `${state.player.shields}/3`;
+
+    const isLast = state.levelIdx >= LEVELS.length - 1;
+    document.getElementById('winTitle').textContent = isLast ? 'LABYRINTH CONQUERED' : 'SECTOR CLEARED';
+    document.getElementById('nextBtn').style.display = isLast ? 'none' : 'inline-block';
+    document.getElementById('winOverlay').classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // 3D RAYCASTER RENDERER
+  // =========================================================================
+  const FOV = Math.PI / 3; // 60 deg
+  const zBuffer = new Float32Array(2000);
+
+  function render() {
+    const lvl = LEVELS[state.levelIdx];
+    const halfH = H * 0.5;
+
+    // Ceiling & Floor with subtle neon horizon glow
+    const ceilGrad = ctx.createLinearGradient(0, 0, 0, halfH);
+    ceilGrad.addColorStop(0, '#020308');
+    ceilGrad.addColorStop(1, '#080c1c');
+    ctx.fillStyle = ceilGrad;
+    ctx.fillRect(0, 0, W, halfH);
+
+    const floorGrad = ctx.createLinearGradient(0, halfH, 0, H);
+    floorGrad.addColorStop(0, '#0a0f22');
+    floorGrad.addColorStop(1, '#03040a');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, halfH, W, halfH);
+
+    // Raycast columns (step by 2px on high-res for smooth 60fps)
+    const stripW = W > 1000 ? 2 : 2;
+    const numRays = Math.ceil(W / stripW);
+    const maxDist = state.sonar.active ? 14 : 9;
+    const visRadius = state.sonar.active ? state.sonar.radius : 3.4;
+
+    for (let i = 0; i < numRays; i++) {
+      const cameraX = (2 * i) / numRays - 1;
+      const rayAngle = state.player.dir + Math.atan(cameraX * Math.tan(FOV / 2));
+      const rayDirX = Math.cos(rayAngle);
+      const rayDirY = Math.sin(rayAngle);
+
+      let mapX = Math.floor(state.player.x);
+      let mapY = Math.floor(state.player.y);
+
+      const deltaDistX = Math.abs(1 / (rayDirX || 1e-6));
+      const deltaDistY = Math.abs(1 / (rayDirY || 1e-6));
+
+      let stepX, stepY, sideDistX, sideDistY;
+      if (rayDirX < 0) {
+        stepX = -1;
+        sideDistX = (state.player.x - mapX) * deltaDistX;
+      } else {
+        stepX = 1;
+        sideDistX = (mapX + 1.0 - state.player.x) * deltaDistX;
+      }
+      if (rayDirY < 0) {
+        stepY = -1;
+        sideDistY = (state.player.y - mapY) * deltaDistY;
+      } else {
+        stepY = 1;
+        sideDistY = (mapY + 1.0 - state.player.y) * deltaDistY;
+      }
+
+      let hit = null;
+      let side = 0;
+      let steps = 0;
+      while (!hit && steps < 32) {
+        steps++;
+        if (sideDistX < sideDistY) {
+          sideDistX += deltaDistX;
+          mapX += stepX;
+          side = 0;
+        } else {
+          sideDistY += deltaDistY;
+          mapY += stepY;
+          side = 1;
+        }
+        if (mapY < 0 || mapY >= state.rows || mapX < 0 || mapX >= state.cols) {
+          hit = '#';
+          break;
+        }
+        const cell = state.grid[mapY][mapX];
+        if (cell !== '.') hit = cell;
+      }
+
+      let perpDist = side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY;
+      perpDist = Math.max(0.1, perpDist * Math.cos(rayAngle - state.player.dir));
+      zBuffer[i] = perpDist;
+
+      if (perpDist > maxDist) continue;
+
+      const lineH = Math.min(H * 2, H / perpDist);
+      const drawStart = halfH - lineH / 2;
+
+      // Fog & Sonar illumination
+      let light = Math.max(0, 1 - perpDist / visRadius);
+      if (state.sonar.active) {
+        const waveDist = Math.abs(perpDist - state.sonar.radius);
+        if (waveDist < 0.85) {
+          light = Math.min(1, light + (1 - waveDist / 0.85) * 0.9);
+        } else if (perpDist < state.sonar.radius) {
+          light = Math.max(light, 0.35 * (state.sonar.timer / 4.0));
+        }
+      }
+      if (light <= 0.02) continue;
+
+      let rgb = lvl.wallColor;
+      if (hit === 'K') rgb = KEY_META.k.rgb;
+      else if (hit === 'M') rgb = KEY_META.m.rgb;
+      else if (hit === 'C') rgb = KEY_META.c.rgb;
+
+      const shade = (side === 1 ? 0.72 : 1.0) * light;
+      const r = Math.floor(rgb[0] * shade);
+      const g = Math.floor(rgb[1] * shade);
+      const b = Math.floor(rgb[2] * shade);
+
+      const x = i * stripW;
+      // Wall body
+      ctx.fillStyle = `rgb(${r >> 2}, ${g >> 2}, ${b >> 2})`;
+      ctx.fillRect(x, drawStart, stripW, lineH);
+
+      // Neon top & bottom edge trim
+      const edgeH = Math.max(2, lineH * 0.045);
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(x, drawStart, stripW, edgeH);
+      ctx.fillRect(x, drawStart + lineH - edgeH, stripW, edgeH);
+
+      // Laser gate bars
+      if (hit === 'K' || hit === 'M' || hit === 'C') {
+        ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.55 * light})`;
+        ctx.fillRect(x, drawStart + lineH * 0.2, stripW, lineH * 0.6);
+      }
+
+      // Subtle floor reflection
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.09 * light})`;
+      ctx.fillRect(x, drawStart + lineH, stripW, lineH * 0.35);
+    }
+
+    // Render 3D Sprites (sorted far to near)
+    const activeSprites = state.sprites
+      .filter(s => s.active)
+      .map(s => {
+        const dx = s.x - state.player.x;
+        const dy = s.y - state.player.y;
+        return { s, dist: dx * dx + dy * dy, dx, dy };
+      })
+      .sort((a, b) => b.dist - a.dist);
+
+    const planeX = -Math.sin(state.player.dir) * Math.tan(FOV / 2);
+    const planeY = Math.cos(state.player.dir) * Math.tan(FOV / 2);
+    const dirX = Math.cos(state.player.dir);
+    const dirY = Math.sin(state.player.dir);
+    const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+
+    for (const item of activeSprites) {
+      const { s, dx, dy } = item;
+      const transformX = invDet * (dirY * dx - dirX * dy);
+      const transformY = invDet * (-planeY * dx + planeX * dy);
+      if (transformY <= 0.2) continue;
+
+      const dist = Math.hypot(dx, dy);
+      let light = Math.max(0, 1 - dist / visRadius);
+      if (state.sonar.active && dist < state.sonar.radius) {
+        light = Math.max(light, 0.55 * (state.sonar.timer / 4.0));
+      }
+      if (light <= 0.04) continue;
+
+      const screenX = Math.floor((W / 2) * (1 + transformX / transformY));
+      const spriteH = Math.abs(Math.floor(H / transformY)) * 0.65;
+      const spriteW = spriteH;
+      const bob = Math.sin(state.time * 4 + s.x) * (spriteH * 0.06);
+      const drawY = halfH - spriteH / 2 + bob;
+
+      const startStrip = Math.max(0, Math.floor((screenX - spriteW / 2) / stripW));
+      const endStrip = Math.min(numRays - 1, Math.floor((screenX + spriteW / 2) / stripW));
+
+      // Check Z-buffer visibility at center
+      const centerStrip = Math.floor(screenX / stripW);
+      if (centerStrip >= 0 && centerStrip < numRays && transformY < zBuffer[centerStrip]) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, light * 1.2);
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = 18;
+
+        if (s.type === 'key') {
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.moveTo(screenX, drawY + spriteH * 0.2);
+          ctx.lineTo(screenX + spriteW * 0.22, drawY + spriteH * 0.5);
+          ctx.lineTo(screenX, drawY + spriteH * 0.8);
+          ctx.lineTo(screenX - spriteW * 0.22, drawY + spriteH * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        } else if (s.type === 'exit') {
+          ctx.strokeStyle = '#00ff88';
+          ctx.lineWidth = Math.max(2, spriteW * 0.07);
+          ctx.beginPath();
+          ctx.arc(screenX, halfH, spriteW * 0.34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(0, 255, 136, 0.35)';
+          ctx.fill();
+        } else if (s.type === 'tp') {
+          ctx.strokeStyle = '#aa66ff';
+          ctx.lineWidth = Math.max(2, spriteW * 0.06);
+          ctx.beginPath();
+          ctx.ellipse(screenX, halfH + spriteH * 0.35, spriteW * 0.35, spriteH * 0.12, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (s.type === 'sentinel') {
+          ctx.fillStyle = '#220814';
+          ctx.strokeStyle = '#ff3355';
+          ctx.lineWidth = Math.max(2, spriteW * 0.06);
+          ctx.beginPath();
+          ctx.arc(screenX, drawY + spriteH * 0.45, spriteW * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Eye
+          ctx.fillStyle = '#ffaa00';
+          ctx.beginPath();
+          ctx.arc(screenX, drawY + spriteH * 0.45, spriteW * 0.09, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (startStrip <= endStrip) {
+        // Partially occluded fallback: skip
+      }
+    }
+
+    // Screen flash
+    if (state.flash.alpha > 0) {
+      ctx.fillStyle = state.flash.color;
+      ctx.globalAlpha = state.flash.alpha;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    renderMinimap();
+  }
+
+  function renderMinimap() {
+    const mw = miniCanvas.width;
+    const mh = miniCanvas.height;
+    miniCtx.fillStyle = '#050812';
+    miniCtx.fillRect(0, 0, mw, mh);
+
+    const cellSize = Math.min(mw / state.cols, mh / state.rows);
+    const ox = (mw - state.cols * cellSize) / 2;
+    const oy = (mh - state.rows * cellSize) / 2;
+
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        if (!state.discovered[r][c]) continue;
+        const cell = state.grid[r][c];
+        if (cell === '#') {
+          miniCtx.fillStyle = 'rgba(0, 243, 255, 0.55)';
+          miniCtx.fillRect(ox + c * cellSize, oy + r * cellSize, cellSize, cellSize);
+        } else if (cell === 'K' || cell === 'M' || cell === 'C') {
+          miniCtx.fillStyle = KEY_META[cell.toLowerCase()].color;
+          miniCtx.fillRect(ox + c * cellSize, oy + r * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    // Sprites on minimap
+    for (const sp of state.sprites) {
+      if (!sp.active) continue;
+      const sr = Math.floor(sp.y), sc = Math.floor(sp.x);
+      if (sr >= 0 && sr < state.rows && sc >= 0 && sc < state.cols && state.discovered[sr][sc]) {
+        miniCtx.fillStyle = sp.color;
+        miniCtx.beginPath();
+        miniCtx.arc(ox + sp.x * cellSize, oy + sp.y * cellSize, Math.max(2, cellSize * 0.32), 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+    }
+
+    // Player dot & direction
+    const px = ox + state.player.x * cellSize;
+    const py = oy + state.player.y * cellSize;
+    miniCtx.fillStyle = '#ffffff';
+    miniCtx.beginPath();
+    miniCtx.arc(px, py, Math.max(2.5, cellSize * 0.35), 0, Math.PI * 2);
+    miniCtx.fill();
+
+    miniCtx.strokeStyle = '#ffffff';
+    miniCtx.lineWidth = 1.5;
+    miniCtx.beginPath();
+    miniCtx.moveTo(px, py);
+    miniCtx.lineTo(px + Math.cos(state.player.dir) * cellSize * 1.1, py + Math.sin(state.player.dir) * cellSize * 1.1);
+    miniCtx.stroke();
+  }
+
+  // =========================================================================
+  // MAIN LOOP & UI BUTTONS
+  // =========================================================================
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function toggleMuteUI() {
+    const muted = sfx.toggleMute();
+    const btn = document.getElementById('muteBtn');
+    btn.textContent = muted ? '🔇 MUTE' : '🔊 SFX';
+    btn.classList.toggle('muted', muted);
+  }
+
+  document.getElementById('muteBtn').addEventListener('click', () => { sfx.init(); toggleMuteUI(); });
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    sfx.init();
+    loadLevel(state.levelIdx);
+    showToast('SECTOR RESET');
+  });
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    sfx.init();
+    document.getElementById('startOverlay').classList.add('hidden');
+    loadLevel(0);
+    state.running = true;
+    triggerSonar();
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    sfx.init();
+    document.getElementById('winOverlay').classList.add('hidden');
+    loadLevel(state.levelIdx);
+    state.running = true;
+    triggerSonar();
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    sfx.init();
+    document.getElementById('winOverlay').classList.add('hidden');
+    loadLevel((state.levelIdx + 1) % LEVELS.length);
+    state.running = true;
+    triggerSonar();
+  });
+
+  // Initialize level 0 in background for title screen
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
 </html>
-

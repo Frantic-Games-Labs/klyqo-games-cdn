@@ -1,78 +1,1084 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <title>Jet Fighter - Portrait</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
-    <style>
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background: #000;
-            height: 100vh;
-            width: 100vw;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cosmic Cleaner: Gravity Sweeper</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #04060e;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
+  .hud {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+    gap: 10px;
+  }
+  .hud-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pill {
+    background: rgba(10, 16, 34, 0.72);
+    border: 1px solid rgba(99, 179, 237, 0.28);
+    backdrop-filter: blur(8px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill span.val { color: #38bdf8; font-variant-numeric: tabular-nums; font-size: 15px; }
+  .pill.gold span.val { color: #fbbf24; }
+  .pill.pink span.val { color: #f472b6; }
+  .pill.green span.val { color: #34d399; }
+  .btn-icon {
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(10, 16, 34, 0.8);
+    border: 1px solid rgba(99, 179, 237, 0.35);
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .btn-icon:hover { background: rgba(30, 58, 138, 0.65); transform: translateY(-1px); }
+  .btn-icon:active { transform: scale(0.96); }
 
-        #game-container {
-            width: 100vw;
-            height: 100vh;
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 6, 14, 0.78);
+    backdrop-filter: blur(10px);
+    z-index: 20;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.95), rgba(9, 13, 28, 0.98));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 20px;
+    padding: 28px 30px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.12);
+  }
+  h1 {
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 800;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: #94a3b8; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 22px;
+    font-size: 12.5px;
+    color: #cbd5e1;
+  }
+  .ctrl-box {
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .ctrl-box strong { color: #38bdf8; display: block; margin-bottom: 3px; }
+  .primary-btn {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 28px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(14, 165, 233, 0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(14, 165, 233, 0.5); }
+  .primary-btn:active { transform: scale(0.98); }
 
-        }
+  .upgrades-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .upg-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: #f8fafc;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, transform 0.12s, border-color 0.15s;
+  }
+  .upg-btn:hover { background: rgba(30, 58, 138, 0.55); border-color: #38bdf8; transform: translateY(-1px); }
+  .upg-btn .upg-title { font-weight: 700; font-size: 14px; color: #38bdf8; }
+  .upg-btn .upg-desc { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .upg-btn .upg-lvl { font-size: 12px; font-weight: 700; background: rgba(56, 189, 248, 0.18); color: #7dd3fc; padding: 4px 10px; border-radius: 999px; }
 
-        canvas {
-            display: block;
-            margin: 0 auto;
-
-        }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+  #mobileBeamBtn {
+    position: fixed;
+    right: 22px;
+    bottom: 24px;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.45), rgba(14, 165, 233, 0.18));
+    border: 2px solid rgba(56, 189, 248, 0.7);
+    color: #e0f2fe;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.6px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+    touch-action: none;
+  }
+  #mobileBeamBtn.active {
+    background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.85), rgba(99, 102, 241, 0.6));
+    transform: scale(0.94);
+    box-shadow: 0 0 36px rgba(56, 189, 248, 0.75);
+  }
+  @media (pointer: coarse) {
+    #mobileBeamBtn { display: flex; }
+  }
+</style>
 </head>
-
 <body>
-    <div id="game-container">
-        <div id="game"></div>
+
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="hud-group">
+    <div class="pill gold">SCORE <span class="val" id="uiScore">0</span></div>
+    <div class="pill">WAVE <span class="val" id="uiWave">1</span></div>
+    <div class="pill green">DEBRIS <span class="val" id="uiDebris">0</span></div>
+    <div class="pill pink">HULL <span class="val" id="uiHull">3</span></div>
+  </div>
+  <div class="hud-group">
+    <button class="btn-icon" id="muteBtn" title="Toggle Sound">🔊 SFX</button>
+  </div>
+</div>
+
+<button id="mobileBeamBtn">BEAM</button>
+
+<!-- Start Overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <h1>COSMIC CLEANER</h1>
+    <p class="subtitle">Pilot your salvage ship, sweep orbital junk with your <strong>Magnetic Tractor Beam</strong>, and slingshot debris into glowing <strong>Recycling Portals</strong> for massive chain multipliers!</p>
+    <div class="controls-grid">
+      <div class="ctrl-box">
+        <strong>Desktop</strong>
+        WASD / Arrows or Mouse to steer.<br>Hold <b>Click</b> or <b>Space</b> for Tractor Beam.
+      </div>
+      <div class="ctrl-box">
+        <strong>Mobile / Touch</strong>
+        Drag anywhere to steer.<br>Hold <b>BEAM</b> button to pull &amp; slingshot.
+      </div>
     </div>
-    <script>
-      function loadFont(name, url) {
-          var newFont = new FontFace(name, `url(${url})`);
-          newFont.load().then(function(loaded) {
-              document.fonts.add(loaded);
-          }).catch(function(error) {
-              return error;
-          });
+    <button class="primary-btn" id="startBtn">LAUNCH SALVAGE SHIP</button>
+  </div>
+</div>
+
+<!-- Upgrade Overlay -->
+<div class="overlay hidden" id="upgradeOverlay">
+  <div class="card">
+    <h1>WAVE COMPLETE!</h1>
+    <p class="subtitle" id="waveSummary">Sector cleared. Choose a ship upgrade before the next wave:</p>
+    <div class="upgrades-grid">
+      <button class="upg-btn" data-upg="radius">
+        <div>
+          <div class="upg-title">📡 Beam Radius</div>
+          <div class="upg-desc">Wider magnetic capture field (+28px)</div>
+        </div>
+        <span class="upg-lvl" id="lvlRadius">Lv 1</span>
+      </button>
+      <button class="upg-btn" data-upg="speed">
+        <div>
+          <div class="upg-title">🚀 Thruster Speed</div>
+          <div class="upg-desc">Faster ship acceleration &amp; top speed</div>
+        </div>
+        <span class="upg-lvl" id="lvlSpeed">Lv 1</span>
+      </button>
+      <button class="upg-btn" data-upg="power">
+        <div>
+          <div class="upg-title">🧲 Magnet Power</div>
+          <div class="upg-desc">Stronger pull &amp; higher slingshot velocity</div>
+        </div>
+        <span class="upg-lvl" id="lvlPower">Lv 1</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over Overlay -->
+<div class="overlay hidden" id="gameOverOverlay">
+  <div class="card">
+    <h1>HULL BREACHED</h1>
+    <p class="subtitle" id="finalStats">Final Score: 0</p>
+    <button class="primary-btn" id="restartBtn">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // UI elements
+  const uiScore = document.getElementById('uiScore');
+  const uiWave = document.getElementById('uiWave');
+  const uiDebris = document.getElementById('uiDebris');
+  const uiHull = document.getElementById('uiHull');
+  const muteBtn = document.getElementById('muteBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const upgradeOverlay = document.getElementById('upgradeOverlay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const mobileBeamBtn = document.getElementById('mobileBeamBtn');
+  const waveSummary = document.getElementById('waveSummary');
+  const finalStats = document.getElementById('finalStats');
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------------- Web Audio Synth ----------------
+  const AudioSys = {
+    ctx: null,
+    muted: false,
+    beamOsc: null,
+    beamGain: null,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
       }
-      loadFont("Outfit", "./outfit.ttf");
-  </script>
-
-    <script type="module">
-        import GamePlayScene from './mechanics.js';
-        const payload = JSON.stringify({ type: "orientation", value: "landscape" });
-
-        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-            window.ReactNativeWebView.postMessage(payload);
-        } else if (window.parent) {
-            window.parent.postMessage(payload, "*");
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    },
+    toggleMute() {
+      this.muted = !this.muted;
+      muteBtn.textContent = this.muted ? '🔇 MUTED' : '🔊 SFX';
+      if (this.muted && this.beamGain) {
+        this.beamGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+      }
+    },
+    setBeam(active) {
+      if (!this.ctx || this.muted) return;
+      if (active) {
+        if (!this.beamOsc) {
+          this.beamOsc = this.ctx.createOscillator();
+          this.beamGain = this.ctx.createGain();
+          this.beamOsc.type = 'triangle';
+          this.beamOsc.frequency.value = 110;
+          this.beamGain.gain.value = 0;
+          this.beamOsc.connect(this.beamGain);
+          this.beamGain.connect(this.ctx.destination);
+          this.beamOsc.start();
         }
-        new Phaser.Game({
-            type: Phaser.CANVAS,
-            width: 1920,
-            height: 1080,
-            parent: "game",
-            scale: {
-                mode: Phaser.Scale.FIT,
-                autoCenter: Phaser.Scale.CENTER_BOTH,
-                parent: "game-container",
-            },
-            physics: {
-                default: "arcade",
-                arcade: { gravity: { y: 1000 } }
-            },
-            scene: GamePlayScene
-        });
-    </script>
-</body>
+        this.beamGain.gain.setTargetAtTime(0.06, this.ctx.currentTime, 0.05);
+        this.beamOsc.frequency.setTargetAtTime(145, this.ctx.currentTime, 0.08);
+      } else if (this.beamGain) {
+        this.beamGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      }
+    },
+    playTone(freq, endFreq, dur, type = 'sine', vol = 0.12) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    },
+    score(combo) {
+      const base = 340 + Math.min(combo, 10) * 65;
+      this.playTone(base, base * 1.5, 0.16, 'sine', 0.13);
+    },
+    slingshot() {
+      this.playTone(220, 480, 0.12, 'triangle', 0.09);
+    },
+    explode() {
+      this.playTone(140, 32, 0.35, 'sawtooth', 0.18);
+    },
+    upgrade() {
+      this.playTone(440, 880, 0.22, 'sine', 0.12);
+    }
+  };
+  muteBtn.addEventListener('click', () => AudioSys.toggleMute());
 
+  // ---------------- Game State ----------------
+  const keys = {};
+  const pointer = { x: W / 2, y: H / 2, active: false, down: false, touchId: null };
+  let mobileBeamDown = false;
+
+  const state = {
+    running: false,
+    paused: false,
+    score: 0,
+    wave: 1,
+    hull: 3,
+    combo: 0,
+    comboTimer: 0,
+    shake: 0,
+    upgrades: { radius: 1, speed: 1, power: 1 }
+  };
+
+  const ship = {
+    x: W / 2,
+    y: H / 2,
+    vx: 0,
+    vy: 0,
+    angle: -Math.PI / 2,
+    radius: 16,
+    invuln: 0,
+    beamActive: false,
+    beamRadius: 155,
+    maxSpeed: 330,
+    accel: 950,
+    magnetPower: 1
+  };
+
+  let stars = [];
+  let debris = [];
+  let portals = [];
+  let mines = [];
+  let blackHoles = [];
+  let flares = [];
+  let particles = [];
+  let floatingTexts = [];
+
+  function initStars() {
+    stars = [];
+    for (let i = 0; i < 110; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.7 + 0.4,
+        a: Math.random() * 0.7 + 0.2,
+        twinkle: Math.random() * Math.PI * 2
+      });
+    }
+  }
+  initStars();
+
+  function applyUpgrades() {
+    ship.beamRadius = 145 + (state.upgrades.radius - 1) * 28;
+    ship.maxSpeed = 320 + (state.upgrades.speed - 1) * 45;
+    ship.accel = 920 + (state.upgrades.speed - 1) * 140;
+    ship.magnetPower = 1 + (state.upgrades.power - 1) * 0.25;
+    document.getElementById('lvlRadius').textContent = `Lv ${state.upgrades.radius}`;
+    document.getElementById('lvlSpeed').textContent = `Lv ${state.upgrades.speed}`;
+    document.getElementById('lvlPower').textContent = `Lv ${state.upgrades.power}`;
+  }
+
+  function spawnParticles(x, y, color, count = 12, speed = 140) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (Math.random() * 0.7 + 0.3) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        life: 0.4 + Math.random() * 0.35,
+        maxLife: 0.75,
+        r: Math.random() * 3 + 1.5,
+        color
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#fbbf24') {
+    floatingTexts.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function safePos(margin = 70) {
+    let x, y, tries = 0;
+    do {
+      x = margin + Math.random() * Math.max(40, W - margin * 2);
+      y = margin + Math.random() * Math.max(40, H - margin * 2);
+      tries++;
+    } while (Math.hypot(x - ship.x, y - ship.y) < 130 && tries < 20);
+    return { x, y };
+  }
+
+  function startWave(waveNum) {
+    state.wave = waveNum;
+    debris = [];
+    portals = [];
+    mines = [];
+    blackHoles = [];
+    flares = [];
+
+    // Portals
+    const portalCount = Math.min(3, 1 + Math.floor((waveNum + 1) / 3));
+    for (let i = 0; i < portalCount; i++) {
+      const p = safePos(90);
+      portals.push({
+        x: p.x,
+        y: p.y,
+        r: 36,
+        pulse: Math.random() * Math.PI * 2,
+        vx: waveNum >= 3 ? (Math.random() - 0.5) * 35 : 0,
+        vy: waveNum >= 3 ? (Math.random() - 0.5) * 35 : 0
+      });
+    }
+
+    // Debris: satellites, scrap, asteroids
+    const debrisCount = 8 + waveNum * 3;
+    const types = ['scrap', 'satellite', 'asteroid'];
+    for (let i = 0; i < debrisCount; i++) {
+      const p = safePos(50);
+      const type = types[Math.floor(Math.random() * types.length)];
+      debris.push({
+        x: p.x,
+        y: p.y,
+        vx: (Math.random() - 0.5) * 40,
+        vy: (Math.random() - 0.5) * 40,
+        r: type === 'asteroid' ? 14 : type === 'satellite' ? 12 : 9,
+        type,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 2,
+        captured: false,
+        orbitAngle: Math.random() * Math.PI * 2,
+        orbitDist: 42 + Math.random() * 26,
+        slingshotTimer: 0
+      });
+    }
+
+    // Rogue Mines
+    const mineCount = Math.min(8, Math.floor(waveNum * 0.9));
+    for (let i = 0; i < mineCount; i++) {
+      const p = safePos(80);
+      mines.push({
+        x: p.x,
+        y: p.y,
+        vx: (Math.random() - 0.5) * (30 + waveNum * 4),
+        vy: (Math.random() - 0.5) * (30 + waveNum * 4),
+        r: 13,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Black Holes (from wave 2+)
+    const bhCount = waveNum >= 2 ? Math.min(2, Math.floor(waveNum / 2)) : 0;
+    for (let i = 0; i < bhCount; i++) {
+      const p = safePos(110);
+      blackHoles.push({ x: p.x, y: p.y, r: 22, pullR: 150, rot: 0 });
+    }
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    uiScore.textContent = state.score.toLocaleString();
+    uiWave.textContent = state.wave;
+    uiDebris.textContent = debris.length;
+    uiHull.textContent = state.hull;
+  }
+
+  function resetGame() {
+    state.score = 0;
+    state.wave = 1;
+    state.hull = 3;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.upgrades = { radius: 1, speed: 1, power: 1 };
+    ship.x = W / 2;
+    ship.y = H / 2;
+    ship.vx = 0;
+    ship.vy = 0;
+    ship.invuln = 1.5;
+    applyUpgrades();
+    startWave(1);
+    state.running = true;
+    state.paused = false;
+    startOverlay.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+  }
+
+  // ---------------- Input ----------------
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space') e.preventDefault();
+  });
+  window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+  });
+
+  canvas.addEventListener('mousedown', e => {
+    AudioSys.init();
+    pointer.down = true;
+    pointer.active = true;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+  });
+  window.addEventListener('mousemove', e => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    if (state.running) pointer.active = true;
+  });
+  window.addEventListener('mouseup', () => {
+    pointer.down = false;
+  });
+
+  canvas.addEventListener('touchstart', e => {
+    AudioSys.init();
+    if (e.touches.length > 0 && pointer.touchId === null) {
+      const t = e.touches[0];
+      pointer.touchId = t.identifier;
+      pointer.x = t.clientX;
+      pointer.y = t.clientY;
+      pointer.active = true;
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.touches) {
+      if (t.identifier === pointer.touchId) {
+        pointer.x = t.clientX;
+        pointer.y = t.clientY;
+      }
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchend', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === pointer.touchId) {
+        pointer.touchId = null;
+        pointer.active = false;
+      }
+    }
+  });
+
+  mobileBeamBtn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    AudioSys.init();
+    mobileBeamDown = true;
+    mobileBeamBtn.classList.add('active');
+  }, { passive: false });
+  mobileBeamBtn.addEventListener('touchend', e => {
+    e.preventDefault();
+    mobileBeamDown = false;
+    mobileBeamBtn.classList.remove('active');
+  }, { passive: false });
+
+  startBtn.addEventListener('click', () => {
+    AudioSys.init();
+    resetGame();
+  });
+  restartBtn.addEventListener('click', () => {
+    AudioSys.init();
+    resetGame();
+  });
+
+  document.querySelectorAll('.upg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.dataset.upg;
+      state.upgrades[type]++;
+      applyUpgrades();
+      AudioSys.upgrade();
+      upgradeOverlay.classList.add('hidden');
+      state.paused = false;
+      ship.invuln = 1.2;
+      startWave(state.wave + 1);
+    });
+  });
+
+  // ---------------- Core Loop ----------------
+  let lastTime = performance.now();
+  let flareSpawnTimer = 4.5;
+
+  function damageShip() {
+    if (ship.invuln > 0) return;
+    state.hull--;
+    state.combo = 0;
+    state.shake = 14;
+    ship.invuln = 2.0;
+    AudioSys.explode();
+    spawnParticles(ship.x, ship.y, '#f43f5e', 24, 220);
+    updateHUD();
+    if (state.hull <= 0) {
+      state.running = false;
+      AudioSys.setBeam(false);
+      finalStats.textContent = `Final Score: ${state.score.toLocaleString()} • Reached Wave ${state.wave}`;
+      gameOverOverlay.classList.remove('hidden');
+    }
+  }
+
+  function releaseSlingshot() {
+    let launched = 0;
+    for (const d of debris) {
+      if (d.captured) {
+        d.captured = false;
+        d.slingshotTimer = 1.4;
+        // Launch tangentially + outward from ship
+        const dx = d.x - ship.x;
+        const dy = d.y - ship.y;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const tx = -dy / dist;
+        const ty = dx / dist;
+        const speed = 360 * ship.magnetPower;
+        d.vx = ship.vx * 0.6 + tx * speed * 0.75 + (dx / dist) * speed * 0.45;
+        d.vy = ship.vy * 0.6 + ty * speed * 0.75 + (dy / dist) * speed * 0.45;
+        launched++;
+      }
+    }
+    if (launched > 0) AudioSys.slingshot();
+  }
+
+  function update(dt) {
+    if (!state.running || state.paused) return;
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 35);
+    if (ship.invuln > 0) ship.invuln = Math.max(0, ship.invuln - dt);
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 0;
+    }
+
+    // Movement input
+    let ax = 0, ay = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) ay -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) ay += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) ax -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ax += 1;
+
+    if (ax !== 0 || ay !== 0) {
+      const len = Math.hypot(ax, ay);
+      ax /= len; ay /= len;
+      ship.vx += ax * ship.accel * dt;
+      ship.vy += ay * ship.accel * dt;
+      pointer.active = false;
+    } else if (pointer.active) {
+      const dx = pointer.x - ship.x;
+      const dy = pointer.y - ship.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 14) {
+        ship.vx += (dx / dist) * ship.accel * dt;
+        ship.vy += (dy / dist) * ship.accel * dt;
+      }
+    }
+
+    // Damping & max speed
+    ship.vx *= Math.pow(0.18, dt);
+    ship.vy *= Math.pow(0.18, dt);
+    const spd = Math.hypot(ship.vx, ship.vy);
+    if (spd > ship.maxSpeed) {
+      ship.vx = (ship.vx / spd) * ship.maxSpeed;
+      ship.vy = (ship.vy / spd) * ship.maxSpeed;
+    }
+    ship.x += ship.vx * dt;
+    ship.y += ship.vy * dt;
+
+    // Wrap / clamp screen
+    ship.x = Math.max(ship.radius, Math.min(W - ship.radius, ship.x));
+    ship.y = Math.max(ship.radius, Math.min(H - ship.radius, ship.y));
+    if (spd > 15) ship.angle = Math.atan2(ship.vy, ship.vx);
+
+    // Tractor Beam
+    const wantBeam = pointer.down || keys['Space'] || mobileBeamDown;
+    if (ship.beamActive && !wantBeam) {
+      releaseSlingshot();
+    }
+    ship.beamActive = wantBeam;
+    AudioSys.setBeam(ship.beamActive);
+
+    // Portals
+    for (const p of portals) {
+      p.pulse += dt * 3;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x < 60 || p.x > W - 60) p.vx *= -1;
+      if (p.y < 60 || p.y > H - 60) p.vy *= -1;
+    }
+
+    // Black holes
+    for (const bh of blackHoles) {
+      bh.rot += dt * 2.5;
+      const dx = bh.x - ship.x;
+      const dy = bh.y - ship.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < bh.pullR && dist > 1) {
+        const pull = (1 - dist / bh.pullR) * 420;
+        ship.vx += (dx / dist) * pull * dt;
+        ship.vy += (dy / dist) * pull * dt;
+      }
+      if (dist < bh.r + ship.radius - 4) {
+        damageShip();
+      }
+    }
+
+    // Solar Flares (wave 2+)
+    if (state.wave >= 2) {
+      flareSpawnTimer -= dt;
+      if (flareSpawnTimer <= 0) {
+        flareSpawnTimer = Math.max(2.6, 5.5 - state.wave * 0.3);
+        const horiz = Math.random() < 0.5;
+        flares.push({
+          horiz,
+          pos: horiz ? 60 + Math.random() * (H - 120) : 60 + Math.random() * (W - 120),
+          warn: 1.35,
+          active: 0.45,
+          width: 34
+        });
+      }
+    }
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i];
+      if (f.warn > 0) {
+        f.warn -= dt;
+      } else {
+        f.active -= dt;
+        const hit = f.horiz
+          ? Math.abs(ship.y - f.pos) < f.width * 0.5 + ship.radius * 0.7
+          : Math.abs(ship.x - f.pos) < f.width * 0.5 + ship.radius * 0.7;
+        if (hit) damageShip();
+        if (f.active <= 0) flares.splice(i, 1);
+      }
+    }
+
+    // Mines
+    for (const m of mines) {
+      m.pulse += dt * 4;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x < m.r || m.x > W - m.r) m.vx *= -1;
+      if (m.y < m.r || m.y > H - m.r) m.vy *= -1;
+      if (Math.hypot(m.x - ship.x, m.y - ship.y) < m.r + ship.radius - 2) {
+        damageShip();
+      }
+    }
+
+    // Debris
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      d.rot += d.vrot * dt;
+      if (d.slingshotTimer > 0) d.slingshotTimer -= dt;
+
+      const dx = ship.x - d.x;
+      const dy = ship.y - d.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (ship.beamActive && dist < ship.beamRadius) {
+        d.captured = true;
+      }
+
+      if (d.captured && ship.beamActive) {
+        d.orbitAngle += dt * 3.2 * ship.magnetPower;
+        const tx = ship.x + Math.cos(d.orbitAngle) * d.orbitDist;
+        const ty = ship.y + Math.sin(d.orbitAngle) * d.orbitDist;
+        d.x += (tx - d.x) * Math.min(1, dt * 8 * ship.magnetPower);
+        d.y += (ty - d.y) * Math.min(1, dt * 8 * ship.magnetPower);
+      } else {
+        d.captured = false;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vx *= Math.pow(0.65, dt);
+        d.vy *= Math.pow(0.65, dt);
+        if (d.x < d.r || d.x > W - d.r) d.vx *= -0.9;
+        if (d.y < d.r || d.y > H - d.r) d.vy *= -0.9;
+        d.x = Math.max(d.r, Math.min(W - d.r, d.x));
+        d.y = Math.max(d.r, Math.min(H - d.r, d.y));
+      }
+
+      // Check portal collection
+      let collected = false;
+      for (const p of portals) {
+        if (Math.hypot(d.x - p.x, d.y - p.y) < p.r + d.r) {
+          state.combo++;
+          state.comboTimer = 2.4;
+          const basePts = d.type === 'satellite' ? 150 : d.type === 'asteroid' ? 120 : 100;
+          const mult = d.slingshotTimer > 0 ? state.combo * 2 : state.combo;
+          const pts = basePts * Math.max(1, mult);
+          state.score += pts;
+          AudioSys.score(state.combo);
+          spawnParticles(p.x, p.y, '#34d399', 14, 180);
+          addFloatingText(p.x, p.y - 18, `+${pts}${state.combo > 1 ? ` x${state.combo}` : ''}`, '#34d399');
+          debris.splice(i, 1);
+          collected = true;
+          updateHUD();
+          break;
+        }
+      }
+      if (collected) continue;
+    }
+
+    // Particles & floating texts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 36 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    // Wave clear
+    if (debris.length === 0) {
+      state.paused = true;
+      AudioSys.setBeam(false);
+      waveSummary.textContent = `Wave ${state.wave} cleared! Score: ${state.score.toLocaleString()}. Choose an upgrade:`;
+      upgradeOverlay.classList.remove('hidden');
+    }
+  }
+
+  // ---------------- Render ----------------
+  function draw() {
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    // Space background
+    ctx.fillStyle = '#04060e';
+    ctx.fillRect(0, 0, W, H);
+
+    // Stars
+    const now = performance.now() * 0.002;
+    for (const s of stars) {
+      const a = s.a * (0.65 + 0.35 * Math.sin(now + s.twinkle));
+      ctx.fillStyle = `rgba(226, 232, 240, ${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Solar Flares
+    for (const f of flares) {
+      if (f.warn > 0) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.35 + 0.35 * Math.sin(now * 8)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        if (f.horiz) { ctx.moveTo(0, f.pos); ctx.lineTo(W, f.pos); }
+        else { ctx.moveTo(f.pos, 0); ctx.lineTo(f.pos, H); }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 24;
+        if (f.horiz) ctx.fillRect(0, f.pos - f.width * 0.5, W, f.width);
+        else ctx.fillRect(f.pos - f.width * 0.5, 0, f.width, H);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // Black Holes
+    for (const bh of blackHoles) {
+      const grad = ctx.createRadialGradient(bh.x, bh.y, bh.r * 0.3, bh.x, bh.y, bh.pullR);
+      grad.addColorStop(0, 'rgba(139, 92, 246, 0.45)');
+      grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(bh.x, bh.y, bh.pullR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(bh.x, bh.y, bh.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Portals
+    for (const p of portals) {
+      const pr = p.r + Math.sin(p.pulse) * 3;
+      const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, pr * 1.4);
+      grad.addColorStop(0, 'rgba(52, 211, 153, 0.9)');
+      grad.addColorStop(0.5, 'rgba(16, 185, 129, 0.35)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, pr * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Tractor Beam field
+    if (ship.beamActive && state.running) {
+      const grad = ctx.createRadialGradient(ship.x, ship.y, 12, ship.x, ship.y, ship.beamRadius);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.03)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ship.x, ship.y, ship.beamRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(ship.x, ship.y, ship.beamRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Debris
+    for (const d of debris) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      if (d.type === 'scrap') {
+        ctx.fillStyle = d.captured ? '#7dd3fc' : '#94a3b8';
+        ctx.fillRect(-d.r, -d.r * 0.6, d.r * 2, d.r * 1.2);
+      } else if (d.type === 'satellite') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-d.r * 1.2, -3, d.r * 2.4, 6);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(0, 0, d.r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath();
+        ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Mines
+    for (const m of mines) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.fillStyle = '#f43f5e';
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, m.r * (0.9 + 0.1 * Math.sin(m.pulse)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    // Ship
+    if (state.running && (ship.invuln <= 0 || Math.floor(ship.invuln * 12) % 2 === 0)) {
+      ctx.save();
+      ctx.translate(ship.x, ship.y);
+      ctx.rotate(ship.angle);
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.lineTo(-13, -11);
+      ctx.lineTo(-7, 0);
+      ctx.lineTo(-13, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating Texts
+    ctx.font = 'bold 15px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
 </html>
